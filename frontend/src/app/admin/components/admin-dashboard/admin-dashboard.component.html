@@ -1,0 +1,277 @@
+<div class="admin-dashboard-container">
+  <!-- Welcome Header -->
+  <div class="welcome-section">
+    <div class="welcome-content">
+      <h1 class="welcome-title">
+        {{ getWelcomeMessage() }}, {{ currentUser?.name }}!
+      </h1>
+      <p class="welcome-subtitle">
+        Manage scholarship applications, review student profiles, and oversee the scholarship program.
+      </p>
+    </div>
+    <div class="welcome-actions">
+      <button mat-raised-button 
+              color="primary"
+              (click)="navigateToApplications()"
+              class="action-btn">
+        <mat-icon>assignment_turned_in</mat-icon>
+        Manage Applications
+      </button>
+      <button mat-stroked-button 
+              color="primary"
+              (click)="onRefresh()"
+              class="action-btn">
+        <mat-icon>refresh</mat-icon>
+        Refresh Data
+      </button>
+    </div>
+  </div>
+
+  <!-- Statistics Overview -->
+  <div class="stats-section">
+    <h2 class="section-title">System Overview</h2>
+    
+    <div *ngIf="statsLoading" class="loading-container">
+      <app-loading-spinner message="Loading system statistics..."></app-loading-spinner>
+    </div>
+
+    <div *ngIf="!statsLoading && adminStats" class="stats-grid">
+      <!-- Total Applications -->
+      <mat-card class="stat-card total-applications">
+        <mat-card-content>
+          <div class="stat-icon">
+            <mat-icon>assignment</mat-icon>
+          </div>
+          <div class="stat-info">
+            <div class="stat-number">{{ adminStats.overall.totalApplications }}</div>
+            <div class="stat-label">Total Applications</div>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <!-- Pending Applications -->
+      <mat-card class="stat-card pending">
+        <mat-card-content>
+          <div class="stat-icon">
+            <mat-icon>schedule</mat-icon>
+          </div>
+          <div class="stat-info">
+            <div class="stat-number">{{ adminStats.overall.pendingApplications }}</div>
+            <div class="stat-label">Pending Review</div>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <!-- Under Review -->
+      <mat-card class="stat-card under-review">
+        <mat-card-content>
+          <div class="stat-icon">
+            <mat-icon>rate_review</mat-icon>
+          </div>
+          <div class="stat-info">
+            <div class="stat-number">{{ adminStats.overall.underReviewApplications }}</div>
+            <div class="stat-label">Under Review</div>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <!-- Approved -->
+      <mat-card class="stat-card approved">
+        <mat-card-content>
+          <div class="stat-icon">
+            <mat-icon>check_circle</mat-icon>
+          </div>
+          <div class="stat-info">
+            <div class="stat-number">{{ adminStats.overall.approvedApplications }}</div>
+            <div class="stat-label">Approved</div>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <!-- Rejected -->
+      <mat-card class="stat-card rejected">
+        <mat-card-content>
+          <div class="stat-icon">
+            <mat-icon>cancel</mat-icon>
+          </div>
+          <div class="stat-info">
+            <div class="stat-number">{{ adminStats.overall.rejectedApplications }}</div>
+            <div class="stat-label">Rejected</div>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <!-- Approval Rate -->
+      <mat-card class="stat-card success-rate">
+        <mat-card-content>
+          <div class="stat-icon">
+            <mat-icon>trending_up</mat-icon>
+          </div>
+          <div class="stat-info">
+            <div class="stat-number">{{ adminStats.overall.approvalRate }}%</div>
+            <div class="stat-label">Approval Rate</div>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+  </div>
+
+  <!-- Financial Overview -->
+  <div *ngIf="!statsLoading && adminStats" class="financial-section">
+    <h2 class="section-title">Financial Overview</h2>
+    
+    <div class="financial-grid">
+      <mat-card class="financial-card">
+        <mat-card-content>
+          <div class="financial-icon">
+            <mat-icon>attach_money</mat-icon>
+          </div>
+          <div class="financial-info">
+            <div class="financial-number">{{ adminStats.amounts.totalRequested | currencyFormat }}</div>
+            <div class="financial-label">Total Requested</div>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="financial-card">
+        <mat-card-content>
+          <div class="financial-icon">
+            <mat-icon>account_balance</mat-icon>
+          </div>
+          <div class="financial-info">
+            <div class="financial-number">{{ adminStats.amounts.totalApproved | currencyFormat }}</div>
+            <div class="financial-label">Total Approved</div>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="financial-card">
+        <mat-card-content>
+          <div class="financial-icon">
+            <mat-icon>assessment</mat-icon>
+          </div>
+          <div class="financial-info">
+            <div class="financial-number">{{ adminStats.amounts.avgRequested | currencyFormat }}</div>
+            <div class="financial-label">Average Requested</div>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="financial-card">
+        <mat-card-content>
+          <div class="financial-icon">
+            <mat-icon>monetization_on</mat-icon>
+          </div>
+          <div class="financial-info">
+            <div class="financial-number">{{ adminStats.amounts.avgApproved | currencyFormat }}</div>
+            <div class="financial-label">Average Approved</div>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+  </div>
+
+  <!-- Quick Actions -->
+  <div class="actions-section">
+    <h2 class="section-title">Quick Actions</h2>
+    
+    <div class="actions-grid">
+      <mat-card class="action-card" (click)="navigateToApplications()">
+        <mat-card-content>
+          <mat-icon class="action-icon">assignment_turned_in</mat-icon>
+          <h3>Manage Applications</h3>
+          <p>Review, approve, or reject scholarship applications</p>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="action-card" (click)="navigateToStudents()">
+        <mat-card-content>
+          <mat-icon class="action-icon">school</mat-icon>
+          <h3>Student Management</h3>
+          <p>View and manage student profiles and data</p>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="action-card" (click)="navigateToReports()">
+        <mat-card-content>
+          <mat-icon class="action-icon">assessment</mat-icon>
+          <h3>Reports & Analytics</h3>
+          <p>Generate reports and view detailed analytics</p>
+        </mat-card-content>
+      </mat-card>
+    </div>
+  </div>
+
+  <!-- Recent Activity -->
+  <div class="recent-section">
+    <div class="section-header">
+      <h2 class="section-title">Recent Activity</h2>
+      <button mat-button 
+              color="primary"
+              (click)="navigateToApplications()"
+              class="view-all-btn">
+        View All Applications
+        <mat-icon>arrow_forward</mat-icon>
+      </button>
+    </div>
+
+    <div *ngIf="loading" class="loading-container">
+      <app-loading-spinner message="Loading recent activity..."></app-loading-spinner>
+    </div>
+
+    <div *ngIf="!loading && recentActivity">
+      <!-- Recent Applications -->
+      <div *ngIf="recentActivity.recentApplications?.length > 0" class="activity-section">
+        <h3 class="activity-title">Recent Applications</h3>
+        <div class="activity-list">
+          <mat-card *ngFor="let application of recentActivity.recentApplications" class="activity-card">
+            <mat-card-content>
+              <div class="activity-header">
+                <div class="activity-info">
+                  <h4>{{ application.student?.name }}</h4>
+                  <p class="activity-detail">{{ getScholarshipTypeDisplayName(application.scholarshipType) }}</p>
+                </div>
+                <app-status-badge [status]="application.status"></app-status-badge>
+              </div>
+              <div class="activity-meta">
+                <span class="activity-amount">{{ application.amountRequested | currencyFormat }}</span>
+                <span class="activity-date">{{ (application.applicationDate || application.createdAt) | dateFormat:'relative' }}</span>
+              </div>
+            </mat-card-content>
+          </mat-card>
+        </div>
+      </div>
+
+      <!-- Recent Status Changes -->
+      <div *ngIf="recentActivity.recentStatusChanges?.length > 0" class="activity-section">
+        <h3 class="activity-title">Recent Status Changes</h3>
+        <div class="activity-list">
+          <mat-card *ngFor="let change of recentActivity.recentStatusChanges" class="activity-card">
+            <mat-card-content>
+              <div class="activity-header">
+                <div class="activity-info">
+                  <h4>{{ change.student?.name }}</h4>
+                  <p class="activity-detail">Status changed to {{ getStatusDisplayName(change.status) }}</p>
+                </div>
+                <app-status-badge [status]="change.status"></app-status-badge>
+              </div>
+              <div class="activity-meta">
+                <span class="activity-reviewer">Reviewed by {{ change.reviewedBy?.name }}</span>
+                <span class="activity-date">{{ change.reviewedAt | dateFormat:'relative' }}</span>
+              </div>
+            </mat-card-content>
+          </mat-card>
+        </div>
+      </div>
+
+      <!-- No Activity -->
+      <div *ngIf="(!recentActivity.recentApplications || recentActivity.recentApplications.length === 0) && 
+                  (!recentActivity.recentStatusChanges || recentActivity.recentStatusChanges.length === 0)" 
+           class="empty-state">
+        <mat-icon class="empty-icon">timeline</mat-icon>
+        <h3>No Recent Activity</h3>
+        <p>There hasn't been any recent activity in the system.</p>
+      </div>
+    </div>
+  </div>
+</div> 

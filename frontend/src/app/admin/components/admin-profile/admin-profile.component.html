@@ -1,0 +1,360 @@
+<div class="admin-profile-container fade-in">
+  <!-- Profile Header -->
+  <div class="profile-header">
+    <div class="header-content">
+      <!-- Avatar Section -->
+      <div class="avatar-section">
+        <div class="avatar-container">
+          <div class="avatar" 
+               [ngClass]="{'has-image': adminProfile.profileImage}"
+               [style.background-image]="adminProfile.profileImage ? 'url(' + adminProfile.profileImage + ')' : null">
+            <span class="avatar-initials" *ngIf="!adminProfile.profileImage">{{avatar}}</span>
+            <div class="avatar-overlay" (click)="fileInput.click()">
+              <mat-icon>camera_alt</mat-icon>
+            </div>
+          </div>
+          <input #fileInput type="file" accept="image/*" style="display: none" (change)="onAvatarChange($event)">
+        </div>
+      </div>
+
+      <!-- Profile Info -->
+      <div class="profile-info">
+        <h1 class="profile-name">{{adminProfile.name}}</h1>
+        <p class="profile-role">{{adminProfile.position || 'Administrator'}}</p>
+        <p class="profile-department">{{adminProfile.department || 'Administration'}}</p>
+        
+        <div class="profile-meta">
+          <div class="meta-item">
+            <mat-icon>badge</mat-icon>
+            <span>{{adminProfile.employeeId}}</span>
+          </div>
+          <div class="meta-item">
+            <mat-icon>email</mat-icon>
+            <span>{{adminProfile.email}}</span>
+          </div>
+          <div class="meta-item">
+            <mat-icon>phone</mat-icon>
+            <span>{{adminProfile.phone}}</span>
+          </div>
+          <div class="meta-item">
+            <mat-icon>access_time</mat-icon>
+            <span>Last login: {{formatDate(adminProfile.lastLogin!)}}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Header Actions -->
+      <div class="header-actions">
+        <button mat-stroked-button class="action-btn" (click)="exportProfile()">
+          <mat-icon>download</mat-icon>
+          Export Profile
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="profile-tabs">
+    <mat-tab-group animationDuration="300ms">
+      <!-- Personal Information Tab -->
+      <mat-tab label="Personal Information">
+        <div class="tab-content">
+          <div class="content-header">
+            <div>
+              <h2>Personal Information</h2>
+              <p>Manage your personal details and contact information</p>
+            </div>
+            <button mat-raised-button 
+                    color="primary" 
+                    *ngIf="!isEditMode"
+                    (click)="toggleEditMode()">
+              <mat-icon>edit</mat-icon>
+              Edit Profile
+            </button>
+          </div>
+
+          <form [formGroup]="profileForm" (ngSubmit)="saveProfile()">
+            <!-- Basic Information -->
+            <div class="form-section">
+              <h3>Basic Information</h3>
+              
+              <div class="form-row">
+                <mat-form-field appearance="outline" class="form-field-half">
+                  <mat-label>Full Name</mat-label>
+                  <input matInput formControlName="name" [readonly]="!isEditMode">
+                  <mat-error *ngIf="profileForm.get('name')?.invalid && profileForm.get('name')?.touched">
+                    {{getErrorMessage('name')}}
+                  </mat-error>
+                </mat-form-field>
+                
+                <mat-form-field appearance="outline" class="form-field-half">
+                  <mat-label>Email Address</mat-label>
+                  <input matInput formControlName="email" [readonly]="!isEditMode">
+                  <mat-error *ngIf="profileForm.get('email')?.invalid && profileForm.get('email')?.touched">
+                    {{getErrorMessage('email')}}
+                  </mat-error>
+                </mat-form-field>
+              </div>
+
+              <div class="form-row">
+                <mat-form-field appearance="outline" class="form-field-half">
+                  <mat-label>Phone Number</mat-label>
+                  <input matInput formControlName="phone" [readonly]="!isEditMode">
+                  <mat-error *ngIf="profileForm.get('phone')?.invalid && profileForm.get('phone')?.touched">
+                    {{getErrorMessage('phone')}}
+                  </mat-error>
+                </mat-form-field>
+                
+                <mat-form-field appearance="outline" class="form-field-half">
+                  <mat-label>Employee ID</mat-label>
+                  <input matInput formControlName="employeeId" [readonly]="!isEditMode">
+                </mat-form-field>
+              </div>
+
+              <div class="form-row">
+                <mat-form-field appearance="outline" class="form-field-half">
+                  <mat-label>Department</mat-label>
+                  <input matInput formControlName="department" [readonly]="!isEditMode">
+                </mat-form-field>
+                
+                <mat-form-field appearance="outline" class="form-field-half">
+                  <mat-label>Position</mat-label>
+                  <input matInput formControlName="position" [readonly]="!isEditMode">
+                </mat-form-field>
+              </div>
+            </div>
+
+            <!-- Address Information -->
+            <div class="form-section" formGroupName="address">
+              <h3>Address Information</h3>
+              
+              <div class="form-row">
+                <mat-form-field appearance="outline" class="w-100">
+                  <mat-label>Street Address</mat-label>
+                  <input matInput formControlName="street" [readonly]="!isEditMode">
+                </mat-form-field>
+              </div>
+
+              <div class="form-row">
+                <mat-form-field appearance="outline" class="form-field-half">
+                  <mat-label>City</mat-label>
+                  <input matInput formControlName="city" [readonly]="!isEditMode">
+                </mat-form-field>
+                
+                <mat-form-field appearance="outline" class="form-field-half">
+                  <mat-label>State</mat-label>
+                  <input matInput formControlName="state" [readonly]="!isEditMode">
+                </mat-form-field>
+              </div>
+
+              <div class="form-row">
+                <mat-form-field appearance="outline" class="form-field-half">
+                  <mat-label>ZIP Code</mat-label>
+                  <input matInput formControlName="zipCode" [readonly]="!isEditMode">
+                  <mat-error *ngIf="profileForm.get('address.zipCode')?.invalid && profileForm.get('address.zipCode')?.touched">
+                    {{getErrorMessage('address.zipCode')}}
+                  </mat-error>
+                </mat-form-field>
+                
+                <mat-form-field appearance="outline" class="form-field-half">
+                  <mat-label>Country</mat-label>
+                  <input matInput formControlName="country" [readonly]="!isEditMode">
+                </mat-form-field>
+              </div>
+            </div>
+
+            <!-- Form Actions -->
+            <div class="form-actions" *ngIf="isEditMode">
+              <button mat-button 
+                      type="button" 
+                      class="cancel-btn"
+                      (click)="toggleEditMode()">
+                Cancel
+              </button>
+              <button mat-raised-button 
+                      color="primary" 
+                      type="submit"
+                      class="save-btn"
+                      [disabled]="isLoading">
+                <mat-spinner diameter="20" *ngIf="isLoading"></mat-spinner>
+                <mat-icon *ngIf="!isLoading">save</mat-icon>
+                {{isLoading ? 'Saving...' : 'Save Changes'}}
+              </button>
+            </div>
+          </form>
+        </div>
+      </mat-tab>
+
+      <!-- Security Settings Tab -->
+      <mat-tab label="Security Settings">
+        <div class="tab-content">
+          <div class="content-header">
+            <h2>Security Settings</h2>
+            <p>Manage your account security and password</p>
+          </div>
+
+          <!-- Change Password -->
+          <div class="security-section">
+            <h3>Change Password</h3>
+            <form [formGroup]="passwordForm" (ngSubmit)="changePassword()">
+              <div class="form-row">
+                <mat-form-field appearance="outline" class="w-100">
+                  <mat-label>Current Password</mat-label>
+                  <input matInput type="password" formControlName="currentPassword">
+                  <mat-error *ngIf="passwordForm.get('currentPassword')?.invalid && passwordForm.get('currentPassword')?.touched">
+                    {{getErrorMessage('currentPassword', passwordForm)}}
+                  </mat-error>
+                </mat-form-field>
+              </div>
+
+              <div class="form-row">
+                <mat-form-field appearance="outline" class="form-field-half">
+                  <mat-label>New Password</mat-label>
+                  <input matInput type="password" formControlName="newPassword">
+                  <mat-error *ngIf="passwordForm.get('newPassword')?.invalid && passwordForm.get('newPassword')?.touched">
+                    {{getErrorMessage('newPassword', passwordForm)}}
+                  </mat-error>
+                </mat-form-field>
+                
+                <mat-form-field appearance="outline" class="form-field-half">
+                  <mat-label>Confirm New Password</mat-label>
+                  <input matInput type="password" formControlName="confirmPassword">
+                  <mat-error *ngIf="passwordForm.hasError('passwordMismatch') && passwordForm.get('confirmPassword')?.touched">
+                    {{getErrorMessage('confirmPassword', passwordForm)}}
+                  </mat-error>
+                </mat-form-field>
+              </div>
+
+              <div class="form-actions">
+                <button mat-raised-button 
+                        color="primary" 
+                        type="submit"
+                        [disabled]="isLoading || passwordForm.invalid">
+                  <mat-spinner diameter="20" *ngIf="isLoading"></mat-spinner>
+                  <mat-icon *ngIf="!isLoading">lock</mat-icon>
+                  {{isLoading ? 'Changing...' : 'Change Password'}}
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Two-Factor Authentication -->
+          <div class="security-section">
+            <div class="security-card">
+              <div class="security-info">
+                <div class="security-icon">
+                  <mat-icon>security</mat-icon>
+                </div>
+                <div class="security-details">
+                  <h4>Two-Factor Authentication</h4>
+                  <p>Add an extra layer of security to your account</p>
+                  <span class="security-status">Disabled</span>
+                </div>
+              </div>
+              <div class="security-actions">
+                <button mat-raised-button color="primary" (click)="enableTwoFactor()">
+                  Enable
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Notification Settings -->
+          <div class="notification-section">
+            <h3>Notification Preferences</h3>
+            
+            <div class="notification-section">
+              <mat-slide-toggle [(ngModel)]="notificationSettings.applicationAlerts">
+                Application Alerts
+              </mat-slide-toggle>
+            </div>
+            
+            <div class="notification-section">
+              <mat-slide-toggle [(ngModel)]="notificationSettings.systemAlerts">
+                System Alerts
+              </mat-slide-toggle>
+            </div>
+            
+            <div class="notification-section">
+              <mat-slide-toggle [(ngModel)]="notificationSettings.emailDigest">
+                Email Digest
+              </mat-slide-toggle>
+            </div>
+            
+            <div class="notification-section">
+              <mat-slide-toggle [(ngModel)]="notificationSettings.smsNotifications">
+                SMS Notifications
+              </mat-slide-toggle>
+            </div>
+            
+            <div class="notification-section">
+              <mat-slide-toggle [(ngModel)]="notificationSettings.weeklyReports">
+                Weekly Reports
+              </mat-slide-toggle>
+            </div>
+          </div>
+
+          <!-- Danger Zone -->
+          <div class="danger-zone">
+            <h3>Danger Zone</h3>
+            <div class="danger-card">
+              <div class="danger-info">
+                <h4>Deactivate Account</h4>
+                <p>Permanently deactivate your account. This action cannot be undone and will remove all associated data.</p>
+              </div>
+              <button mat-raised-button color="warn" (click)="deactivateAccount()">
+                Deactivate
+              </button>
+            </div>
+          </div>
+        </div>
+      </mat-tab>
+
+      <!-- Activity Log Tab -->
+      <mat-tab label="Activity Log">
+        <div class="tab-content">
+          <div class="content-header">
+            <h2>Security Log</h2>
+            <p>Recent security activities on your account</p>
+          </div>
+
+          <div class="security-log">
+            <mat-card class="log-entry" *ngFor="let log of securityLogs">
+              <mat-card-content>
+                <div class="log-header">
+                  <div class="log-action">
+                    <mat-icon [ngClass]="'log-icon-' + log.action.toLowerCase().replace(' ', '-')">
+                      {{getLogIcon(log.action)}}
+                    </mat-icon>
+                    <span class="action-text">{{log.action}}</span>
+                  </div>
+                  <span class="log-timestamp">{{formatDate(log.timestamp)}}</span>
+                </div>
+                
+                <div class="log-details">
+                  <div class="detail-item">
+                    <mat-icon>location_on</mat-icon>
+                    <span>{{log.location}}</span>
+                  </div>
+                  <div class="detail-item">
+                    <mat-icon>computer</mat-icon>
+                    <span>{{log.device}}</span>
+                  </div>
+                  <div class="detail-item">
+                    <mat-icon>wifi</mat-icon>
+                    <span>{{log.ipAddress}}</span>
+                  </div>
+                </div>
+              </mat-card-content>
+            </mat-card>
+          </div>
+        </div>
+      </mat-tab>
+    </mat-tab-group>
+  </div>
+</div>
+
+<!-- Loading Overlay -->
+<div class="loading-overlay" [ngClass]="{'show': isLoading}">
+  <mat-spinner diameter="50"></mat-spinner>
+</div> 

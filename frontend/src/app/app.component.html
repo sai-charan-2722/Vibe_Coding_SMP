@@ -1,0 +1,195 @@
+<!-- Skip to Content Link for Accessibility -->
+<a class="skip-link" href="#main-content" tabindex="1">Skip to main content</a>
+
+<div class="app-container" *ngIf="isLoggedIn$ | async; else authView">
+  <mat-sidenav-container class="sidenav-container">
+    <!-- Sidebar Navigation -->
+    <mat-sidenav #drawer 
+                 class="sidenav" 
+                 fixedInViewport
+                 [attr.role]="'navigation'"
+                 [attr.aria-label]="'Main navigation'"
+                 [mode]="'over'"
+                 [opened]="isSidenavOpen">
+      
+      <mat-toolbar class="sidenav-header">
+        <span>Navigation</span>
+        <span class="header-spacer"></span>
+        <button mat-icon-button 
+                (click)="toggleSidenav()"
+                aria-label="Close navigation menu">
+          <mat-icon>close</mat-icon>
+        </button>
+      </mat-toolbar>
+
+      <nav aria-label="Main navigation">
+        <mat-nav-list>
+          <ng-container *ngIf="currentUser$ | async as user">
+            <!-- Student Navigation -->
+            <ng-container *ngIf="user.role === 'student'">
+              <div class="nav-section-header">Student Portal</div>
+              
+              <a mat-list-item 
+                 routerLink="/student/dashboard" 
+                 (click)="toggleSidenav()"
+                 routerLinkActive="mdc-list-item--activated"
+                 [attr.aria-current]="'page'">
+                <mat-icon matListItemIcon>dashboard</mat-icon>
+                <span matListItemTitle>Dashboard</span>
+              </a>
+              
+              <a mat-list-item 
+                 routerLink="/student/apply" 
+                 (click)="toggleSidenav()"
+                 routerLinkActive="mdc-list-item--activated">
+                <mat-icon matListItemIcon>assignment</mat-icon>
+                <span matListItemTitle>Apply for Scholarship</span>
+              </a>
+              
+              <a mat-list-item 
+                 routerLink="/student/applications" 
+                 (click)="toggleSidenav()"
+                 routerLinkActive="mdc-list-item--activated">
+                <mat-icon matListItemIcon>list_alt</mat-icon>
+                <span matListItemTitle>My Applications</span>
+              </a>
+              
+              <a mat-list-item 
+                 routerLink="/student/profile" 
+                 (click)="toggleSidenav()"
+                 routerLinkActive="mdc-list-item--activated">
+                <mat-icon matListItemIcon>person</mat-icon>
+                <span matListItemTitle>Profile</span>
+              </a>
+            </ng-container>
+
+            <!-- Admin Navigation -->
+            <ng-container *ngIf="user.role === 'admin'">
+              <div class="nav-section-header">Admin Panel</div>
+              
+              <a mat-list-item 
+                 routerLink="/admin/dashboard" 
+                 (click)="toggleSidenav()"
+                 routerLinkActive="mdc-list-item--activated">
+                <mat-icon matListItemIcon>dashboard</mat-icon>
+                <span matListItemTitle>Dashboard</span>
+              </a>
+              
+              <a mat-list-item 
+                 routerLink="/admin/applications" 
+                 (click)="toggleSidenav()"
+                 routerLinkActive="mdc-list-item--activated">
+                <mat-icon matListItemIcon>assignment_turned_in</mat-icon>
+                <span matListItemTitle>Manage Applications</span>
+              </a>
+              
+              <a mat-list-item 
+                 routerLink="/admin/students" 
+                 (click)="toggleSidenav()"
+                 routerLinkActive="mdc-list-item--activated">
+                <mat-icon matListItemIcon>school</mat-icon>
+                <span matListItemTitle>Students</span>
+              </a>
+              
+              <a mat-list-item 
+                 routerLink="/admin/reports" 
+                 (click)="toggleSidenav()"
+                 routerLinkActive="mdc-list-item--activated">
+                <mat-icon matListItemIcon>assessment</mat-icon>
+                <span matListItemTitle>Reports</span>
+              </a>
+              
+              <a mat-list-item 
+                 routerLink="/admin/profile" 
+                 (click)="toggleSidenav()"
+                 routerLinkActive="mdc-list-item--activated">
+                <mat-icon matListItemIcon>person</mat-icon>
+                <span matListItemTitle>Profile</span>
+              </a>
+            </ng-container>
+          </ng-container>
+
+          <mat-divider></mat-divider>
+          
+          <a mat-list-item 
+             (click)="onLogout()"
+             role="button"
+             tabindex="0"
+             aria-label="Sign out of application">
+            <mat-icon matListItemIcon>logout</mat-icon>
+            <span matListItemTitle>Logout</span>
+          </a>
+        </mat-nav-list>
+      </nav>
+    </mat-sidenav>
+
+    <!-- Main Content -->
+    <mat-sidenav-content>
+      <!-- Top Navigation Bar -->
+      <header>
+        <mat-toolbar color="primary" class="app-header">
+          <button type="button"
+                  aria-label="Toggle navigation menu"
+                  mat-icon-button
+                  (click)="toggleSidenav()">
+            <mat-icon aria-label="Side nav toggle icon">menu</mat-icon>
+          </button>
+          
+          <span class="app-title">{{ title }}</span>
+          <span class="header-spacer"></span>
+          
+          <ng-container *ngIf="currentUser$ | async as user">
+            <button mat-button 
+                    [matMenuTriggerFor]="userMenu" 
+                    class="user-button"
+                    [attr.aria-label]="'User menu for ' + user.name">
+              <div class="user-avatar" [attr.aria-hidden]="true">
+                {{ user.name.charAt(0).toUpperCase() }}
+              </div>
+              <span class="user-name">{{ user.name }}</span>
+              <mat-icon>arrow_drop_down</mat-icon>
+            </button>
+            
+            <mat-menu #userMenu="matMenu" 
+                      aria-label="User account menu">
+              <button mat-menu-item 
+                      (click)="navigateToProfile()"
+                      aria-label="Go to profile page">
+                <mat-icon>person</mat-icon>
+                <span>Profile</span>
+              </button>
+              <button mat-menu-item 
+                      (click)="navigateToDashboard()"
+                      aria-label="Go to dashboard">
+                <mat-icon>dashboard</mat-icon>
+                <span>Dashboard</span>
+              </button>
+              <mat-divider></mat-divider>
+              <button mat-menu-item 
+                      (click)="onLogout()"
+                      aria-label="Sign out of application">
+                <mat-icon>logout</mat-icon>
+                <span>Logout</span>
+              </button>
+            </mat-menu>
+          </ng-container>
+        </mat-toolbar>
+      </header>
+
+      <!-- Router Outlet for Page Content -->
+      <main id="main-content" 
+            class="main-content" 
+            role="main"
+            [attr.aria-label]="'Main content area'">
+        <router-outlet></router-outlet>
+      </main>
+    </mat-sidenav-content>
+  </mat-sidenav-container>
+</div>
+
+<!-- Auth View (Login/Register) -->
+<ng-template #authView>
+  <div class="auth-container" role="main">
+    <router-outlet></router-outlet>
+  </div>
+</ng-template> 

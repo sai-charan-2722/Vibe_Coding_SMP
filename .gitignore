@@ -1,0 +1,22 @@
+# Dependency directories
+node_modules/
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+# Environment files
+.env
+# IDE files
+.vscode/
+.DS_Store
+# OS files
+Thumbs.db
+# Uploads
+uploads/
+# Build output
+dist/
+# Misc
+*.tsbuildinfo
+coverage/
+out-tsc/

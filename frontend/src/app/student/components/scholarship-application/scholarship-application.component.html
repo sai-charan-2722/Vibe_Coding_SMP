@@ -1,0 +1,573 @@
+<div class="scholarship-application-container fade-in">
+  <!-- Header -->
+  <div class="page-header">
+    <div class="header-content">
+      <div class="header-info">
+        <h1>Scholarship Application</h1>
+        <p>Complete all steps to submit your scholarship application</p>
+      </div>
+      <div class="header-actions">
+        <button mat-raised-button color="accent" (click)="saveDraft()">
+          <mat-icon>save</mat-icon>
+          Save Draft
+        </button>
+        <button mat-raised-button routerLink="../applications">
+          <mat-icon>list</mat-icon>
+          View Applications
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Progress Card -->
+  <div class="progress-section">
+    <mat-card class="progress-card">
+      <mat-card-header>
+        <mat-card-title>Application Progress</mat-card-title>
+        <mat-card-subtitle>{{getCompletionPercentage()}}% Complete</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <mat-progress-bar mode="determinate" [value]="getCompletionPercentage()"></mat-progress-bar>
+        <div class="steps-overview">
+          <div class="step-item" *ngFor="let step of applicationSteps; let i = index" 
+               [ngClass]="{'completed': step.completed, 'current': i === currentStep}">
+            <div class="step-icon">
+              <mat-icon *ngIf="step.completed">check_circle</mat-icon>
+              <mat-icon *ngIf="!step.completed && i === currentStep">{{getStepIcon(i)}}</mat-icon>
+              <mat-icon *ngIf="!step.completed && i !== currentStep">radio_button_unchecked</mat-icon>
+            </div>
+            <span class="step-label">{{step.label}}</span>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <!-- Main Application Form -->
+  <div class="application-form">
+    <mat-card class="form-card">
+      <mat-stepper #stepper orientation="vertical" linear="true" (selectionChange)="onStepChange($event)">
+        
+        <!-- Step 1: Basic Information -->
+        <mat-step [stepControl]="basicInfoForm" [completed]="applicationSteps[0].completed">
+          <ng-template matStepLabel>Basic Information</ng-template>
+          
+          <div class="step-content">
+            <div class="step-header">
+              <h3>Basic Information</h3>
+              <p>Tell us about the type of scholarship you're applying for and the amount needed.</p>
+            </div>
+
+            <form [formGroup]="basicInfoForm">
+              <!-- Scholarship Type -->
+              <div class="form-section">
+                <h4>Scholarship Type</h4>
+                <mat-radio-group formControlName="scholarshipType" class="scholarship-types">
+                  <div class="type-option" *ngFor="let type of scholarshipTypes">
+                    <mat-radio-button [value]="type.value">
+                      <div class="type-content">
+                        <div class="type-title">{{type.label}}</div>
+                        <div class="type-description">{{type.description}}</div>
+                      </div>
+                    </mat-radio-button>
+                  </div>
+                </mat-radio-group>
+                <mat-error *ngIf="basicInfoForm.get('scholarshipType')?.invalid && basicInfoForm.get('scholarshipType')?.touched">
+                  Please select a scholarship type
+                </mat-error>
+              </div>
+
+              <!-- Amount and Purpose -->
+              <div class="form-section">
+                <div class="form-row">
+                  <mat-form-field appearance="outline" class="form-field-half">
+                    <mat-label>Amount Requested (₹)</mat-label>
+                    <input matInput type="number" formControlName="amountRequested" 
+                           placeholder="Enter amount between ₹1,000 - ₹5,00,000">
+                    <mat-icon matSuffix>currency_rupee</mat-icon>
+                    <mat-hint>Minimum: ₹1,000 | Maximum: ₹5,00,000</mat-hint>
+                    <mat-error *ngIf="basicInfoForm.get('amountRequested')?.invalid && basicInfoForm.get('amountRequested')?.touched">
+                      {{getErrorMessage('amountRequested', basicInfoForm)}}
+                    </mat-error>
+                  </mat-form-field>
+                </div>
+
+                <div class="form-row">
+                  <mat-form-field appearance="outline" class="w-100">
+                    <mat-label>Purpose</mat-label>
+                    <textarea matInput formControlName="purpose" rows="4" 
+                              placeholder="Explain how you will use this scholarship (max 1000 characters)"></textarea>
+                    <mat-hint>{{basicInfoForm.get('purpose')?.value?.length || 0}}/1000 characters</mat-hint>
+                    <mat-error *ngIf="basicInfoForm.get('purpose')?.invalid && basicInfoForm.get('purpose')?.touched">
+                      {{getErrorMessage('purpose', basicInfoForm)}}
+                    </mat-error>
+                  </mat-form-field>
+                </div>
+              </div>
+            </form>
+
+            <div class="step-actions">
+              <button mat-raised-button color="primary" 
+                      [disabled]="!canProceedToNext()"
+                      (click)="nextStep()">
+                <mat-icon>navigate_next</mat-icon>
+                Next: Academic Details
+              </button>
+            </div>
+          </div>
+        </mat-step>
+
+        <!-- Step 2: Academic Details -->
+        <mat-step [stepControl]="academicDetailsForm" [completed]="applicationSteps[1].completed">
+          <ng-template matStepLabel>Academic Details</ng-template>
+          
+          <div class="step-content">
+            <div class="step-header">
+              <h3>Academic Details</h3>
+              <p>Provide information about your academic performance and achievements.</p>
+            </div>
+
+            <form [formGroup]="academicDetailsForm">
+              <div class="form-section">
+                <div class="form-row">
+                  <mat-form-field appearance="outline" class="form-field-half">
+                    <mat-label>Previous Year Marks (%)</mat-label>
+                    <input matInput type="number" formControlName="previousYearMarks" 
+                           min="0" max="100" placeholder="Enter percentage">
+                    <mat-icon matSuffix>percent</mat-icon>
+                    <mat-error *ngIf="academicDetailsForm.get('previousYearMarks')?.invalid && academicDetailsForm.get('previousYearMarks')?.touched">
+                      {{getErrorMessage('previousYearMarks', academicDetailsForm)}}
+                    </mat-error>
+                  </mat-form-field>
+
+                  <mat-form-field appearance="outline" class="form-field-half">
+                    <mat-label>Current Semester GPA</mat-label>
+                    <input matInput type="number" formControlName="currentSemesterGPA" 
+                           min="0" max="10" step="0.1" placeholder="Enter GPA (0-10)">
+                    <mat-icon matSuffix>grade</mat-icon>
+                    <mat-error *ngIf="academicDetailsForm.get('currentSemesterGPA')?.invalid && academicDetailsForm.get('currentSemesterGPA')?.touched">
+                      {{getErrorMessage('currentSemesterGPA', academicDetailsForm)}}
+                    </mat-error>
+                  </mat-form-field>
+                </div>
+
+                <div class="form-row">
+                  <mat-form-field appearance="outline" class="w-100">
+                    <mat-label>Extracurricular Activities</mat-label>
+                    <textarea matInput formControlName="extracurricularActivities" rows="3" 
+                              placeholder="List your extracurricular activities, clubs, societies, etc. (max 500 characters)"></textarea>
+                    <mat-hint>{{academicDetailsForm.get('extracurricularActivities')?.value?.length || 0}}/500 characters</mat-hint>
+                  </mat-form-field>
+                </div>
+
+                <div class="form-row">
+                  <mat-form-field appearance="outline" class="w-100">
+                    <mat-label>Achievements & Awards</mat-label>
+                    <textarea matInput formControlName="achievements" rows="3" 
+                              placeholder="List your academic achievements, awards, competitions, etc. (max 500 characters)"></textarea>
+                    <mat-hint>{{academicDetailsForm.get('achievements')?.value?.length || 0}}/500 characters</mat-hint>
+                  </mat-form-field>
+                </div>
+              </div>
+            </form>
+
+            <div class="step-actions">
+              <button mat-button (click)="previousStep()">
+                <mat-icon>navigate_before</mat-icon>
+                Previous
+              </button>
+              <button mat-raised-button color="primary" 
+                      [disabled]="!canProceedToNext()"
+                      (click)="nextStep()">
+                <mat-icon>navigate_next</mat-icon>
+                Next: Financial Details
+              </button>
+            </div>
+          </div>
+        </mat-step>
+
+        <!-- Step 3: Financial Details -->
+        <mat-step [stepControl]="financialDetailsForm" [completed]="applicationSteps[2].completed">
+          <ng-template matStepLabel>Financial Information</ng-template>
+          
+          <div class="step-content">
+            <div class="step-header">
+              <h3>Financial Information</h3>
+              <p>Provide details about your family's financial situation and bank account.</p>
+            </div>
+
+            <form [formGroup]="financialDetailsForm">
+              <!-- Family Information -->
+              <div class="form-section">
+                <h4>Family Information</h4>
+                <div class="form-row">
+                  <mat-form-field appearance="outline" class="form-field-half">
+                    <mat-label>Annual Family Income (₹)</mat-label>
+                    <input matInput type="number" formControlName="familyIncome" 
+                           placeholder="Enter annual family income">
+                    <mat-icon matSuffix>currency_rupee</mat-icon>
+                    <mat-error *ngIf="financialDetailsForm.get('familyIncome')?.invalid && financialDetailsForm.get('familyIncome')?.touched">
+                      {{getErrorMessage('familyIncome', financialDetailsForm)}}
+                    </mat-error>
+                  </mat-form-field>
+
+                  <mat-form-field appearance="outline" class="form-field-half">
+                    <mat-label>Number of Dependents</mat-label>
+                    <input matInput type="number" formControlName="numberOfDependents" 
+                           min="1" placeholder="Total family members">
+                    <mat-icon matSuffix>people</mat-icon>
+                    <mat-error *ngIf="financialDetailsForm.get('numberOfDependents')?.invalid && financialDetailsForm.get('numberOfDependents')?.touched">
+                      {{getErrorMessage('numberOfDependents', financialDetailsForm)}}
+                    </mat-error>
+                  </mat-form-field>
+                </div>
+
+                <div class="form-row">
+                  <mat-form-field appearance="outline" class="form-field-half">
+                    <mat-label>Father's Occupation</mat-label>
+                    <input matInput formControlName="fatherOccupation" 
+                           placeholder="Enter father's occupation">
+                    <mat-error *ngIf="financialDetailsForm.get('fatherOccupation')?.invalid && financialDetailsForm.get('fatherOccupation')?.touched">
+                      {{getErrorMessage('fatherOccupation', financialDetailsForm)}}
+                    </mat-error>
+                  </mat-form-field>
+
+                  <mat-form-field appearance="outline" class="form-field-half">
+                    <mat-label>Mother's Occupation</mat-label>
+                    <input matInput formControlName="motherOccupation" 
+                           placeholder="Enter mother's occupation">
+                    <mat-error *ngIf="financialDetailsForm.get('motherOccupation')?.invalid && financialDetailsForm.get('motherOccupation')?.touched">
+                      {{getErrorMessage('motherOccupation', financialDetailsForm)}}
+                    </mat-error>
+                  </mat-form-field>
+                </div>
+              </div>
+
+              <!-- Bank Details -->
+              <div class="form-section" formGroupName="bankDetails">
+                <h4>Bank Account Details</h4>
+                <div class="form-row">
+                  <mat-form-field appearance="outline" class="form-field-half">
+                    <mat-label>Account Holder Name</mat-label>
+                    <input matInput formControlName="accountHolderName" 
+                           placeholder="Full name as per bank account">
+                    <mat-error *ngIf="financialDetailsForm.get('bankDetails.accountHolderName')?.invalid && financialDetailsForm.get('bankDetails.accountHolderName')?.touched">
+                      {{getErrorMessage('bankDetails.accountHolderName', financialDetailsForm)}}
+                    </mat-error>
+                  </mat-form-field>
+
+                  <mat-form-field appearance="outline" class="form-field-half">
+                    <mat-label>Account Number</mat-label>
+                    <input matInput formControlName="accountNumber" 
+                           placeholder="Enter bank account number">
+                    <mat-error *ngIf="financialDetailsForm.get('bankDetails.accountNumber')?.invalid && financialDetailsForm.get('bankDetails.accountNumber')?.touched">
+                      {{getErrorMessage('bankDetails.accountNumber', financialDetailsForm)}}
+                    </mat-error>
+                  </mat-form-field>
+                </div>
+
+                <div class="form-row">
+                  <mat-form-field appearance="outline" class="form-field-half">
+                    <mat-label>Bank Name</mat-label>
+                    <mat-select formControlName="bankName">
+                      <mat-option *ngFor="let bank of bankList" [value]="bank">
+                        {{bank}}
+                      </mat-option>
+                    </mat-select>
+                    <mat-error *ngIf="financialDetailsForm.get('bankDetails.bankName')?.invalid && financialDetailsForm.get('bankDetails.bankName')?.touched">
+                      {{getErrorMessage('bankDetails.bankName', financialDetailsForm)}}
+                    </mat-error>
+                  </mat-form-field>
+
+                  <mat-form-field appearance="outline" class="form-field-half">
+                    <mat-label>IFSC Code</mat-label>
+                    <input matInput formControlName="ifscCode" 
+                           placeholder="Enter IFSC code" style="text-transform: uppercase">
+                    <mat-hint>Format: ABCD0123456</mat-hint>
+                    <mat-error *ngIf="financialDetailsForm.get('bankDetails.ifscCode')?.invalid && financialDetailsForm.get('bankDetails.ifscCode')?.touched">
+                      {{getErrorMessage('bankDetails.ifscCode', financialDetailsForm)}}
+                    </mat-error>
+                  </mat-form-field>
+                </div>
+              </div>
+            </form>
+
+            <div class="step-actions">
+              <button mat-button (click)="previousStep()">
+                <mat-icon>navigate_before</mat-icon>
+                Previous
+              </button>
+              <button mat-raised-button color="primary" 
+                      [disabled]="!canProceedToNext()"
+                      (click)="nextStep()">
+                <mat-icon>navigate_next</mat-icon>
+                Next: Upload Documents
+              </button>
+            </div>
+          </div>
+        </mat-step>
+
+        <!-- Step 4: Documents Upload -->
+        <mat-step [stepControl]="documentsForm" [completed]="applicationSteps[3].completed">
+          <ng-template matStepLabel>Documents Upload</ng-template>
+          
+          <div class="step-content">
+            <div class="step-header">
+              <h3>Upload Documents</h3>
+              <p>Upload required documents to support your application. All documents are mandatory.</p>
+            </div>
+
+            <!-- Required Documents -->
+            <div class="documents-section">
+              <h4>Required Documents</h4>
+              <div class="documents-grid">
+                <div class="document-upload" *ngFor="let docType of ['incomeProof', 'academicTranscripts', 'identityProof', 'bankPassbook']">
+                  <div class="document-card" [ngClass]="{'uploaded': documents[docType].uploaded}">
+                    <div class="document-header">
+                      <div class="document-icon">
+                        <mat-icon>{{getDocumentIcon(docType)}}</mat-icon>
+                      </div>
+                      <div class="document-info">
+                        <h5>{{getDocumentLabel(docType)}}</h5>
+                        <p class="document-status" *ngIf="!documents[docType].uploaded">Required</p>
+                        <p class="document-status uploaded" *ngIf="documents[docType].uploaded">
+                          <mat-icon>check_circle</mat-icon>
+                          Uploaded
+                        </p>
+                      </div>
+                    </div>
+
+                    <div class="document-actions">
+                      <input #fileInput type="file" 
+                             accept=".pdf,.jpg,.jpeg,.png"
+                             (change)="onFileSelected($event, docType)"
+                             style="display: none">
+                      
+                      <button mat-raised-button 
+                              [color]="documents[docType].uploaded ? 'accent' : 'primary'"
+                              (click)="fileInput.click()">
+                        <mat-icon>{{documents[docType].uploaded ? 'edit' : 'upload_file'}}</mat-icon>
+                        {{documents[docType].uploaded ? 'Replace' : 'Upload'}}
+                      </button>
+
+                      <button mat-button color="warn" 
+                              *ngIf="documents[docType].uploaded"
+                              (click)="removeDocument(docType)">
+                        <mat-icon>delete</mat-icon>
+                        Remove
+                      </button>
+                    </div>
+
+                    <div class="file-info" *ngIf="documents[docType].file">
+                      <small>{{documents[docType].file!.name}}</small>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Additional Documents -->
+            <div class="documents-section">
+              <h4>Additional Documents (Optional)</h4>
+              <div class="additional-docs">
+                <div class="additional-doc" *ngFor="let doc of additionalDocuments; let i = index">
+                  <div class="document-card">
+                    <div class="document-header">
+                      <div class="document-icon">
+                        <mat-icon>description</mat-icon>
+                      </div>
+                      <div class="document-info">
+                        <h5>Additional Document {{i + 1}}</h5>
+                        <p class="document-status" *ngIf="!doc.uploaded">Optional</p>
+                        <p class="document-status uploaded" *ngIf="doc.uploaded">
+                          <mat-icon>check_circle</mat-icon>
+                          Uploaded
+                        </p>
+                      </div>
+                    </div>
+
+                    <div class="document-actions">
+                      <input #additionalFileInput type="file" 
+                             accept=".pdf,.jpg,.jpeg,.png"
+                             (change)="onAdditionalFileSelected($event, i)"
+                             style="display: none">
+                      
+                      <button mat-raised-button 
+                              [color]="doc.uploaded ? 'accent' : 'primary'"
+                              (click)="additionalFileInput.click()">
+                        <mat-icon>{{doc.uploaded ? 'edit' : 'upload_file'}}</mat-icon>
+                        {{doc.uploaded ? 'Replace' : 'Upload'}}
+                      </button>
+
+                      <button mat-button color="warn" (click)="removeAdditionalDocument(i)">
+                        <mat-icon>delete</mat-icon>
+                        Remove
+                      </button>
+                    </div>
+
+                    <div class="file-info" *ngIf="doc.file">
+                      <small>{{doc.file!.name}}</small>
+                    </div>
+                  </div>
+                </div>
+
+                <button mat-button color="primary" (click)="addAdditionalDocument()">
+                  <mat-icon>add</mat-icon>
+                  Add Additional Document
+                </button>
+              </div>
+            </div>
+
+            <!-- Upload Guidelines -->
+            <div class="upload-guidelines">
+              <h4>Upload Guidelines</h4>
+              <ul>
+                <li>Accepted formats: PDF, JPEG, PNG</li>
+                <li>Maximum file size: 5MB per document</li>
+                <li>Ensure documents are clear and readable</li>
+                <li>All required documents must be uploaded to proceed</li>
+              </ul>
+            </div>
+
+            <div class="step-actions">
+              <button mat-button (click)="previousStep()">
+                <mat-icon>navigate_before</mat-icon>
+                Previous
+              </button>
+              <button mat-raised-button color="primary" 
+                      [disabled]="!canProceedToNext()"
+                      (click)="nextStep()">
+                <mat-icon>navigate_next</mat-icon>
+                Next: Review & Submit
+              </button>
+            </div>
+          </div>
+        </mat-step>
+
+        <!-- Step 5: Review & Submit -->
+        <mat-step [completed]="applicationSteps[4].completed">
+          <ng-template matStepLabel>Review & Submit</ng-template>
+          
+          <div class="step-content">
+            <div class="step-header">
+              <h3>Review & Submit</h3>
+              <p>Please review all information before submitting your application.</p>
+            </div>
+
+            <!-- Application Summary -->
+            <div class="review-sections">
+              <!-- Basic Information Review -->
+              <div class="review-section">
+                <h4>Basic Information</h4>
+                <div class="review-grid">
+                  <div class="review-item">
+                    <label>Scholarship Type:</label>
+                    <span>{{getApplicationSummary().basicInfo.scholarshipType | titlecase}}</span>
+                  </div>
+                  <div class="review-item">
+                    <label>Amount Requested:</label>
+                    <span class="amount">{{formatCurrency(getApplicationSummary().basicInfo.amountRequested)}}</span>
+                  </div>
+                  <div class="review-item full-width">
+                    <label>Purpose:</label>
+                    <span>{{getApplicationSummary().basicInfo.purpose}}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Academic Details Review -->
+              <div class="review-section">
+                <h4>Academic Details</h4>
+                <div class="review-grid">
+                  <div class="review-item">
+                    <label>Previous Year Marks:</label>
+                    <span>{{getApplicationSummary().academicDetails.previousYearMarks}}%</span>
+                  </div>
+                  <div class="review-item">
+                    <label>Current GPA:</label>
+                    <span>{{getApplicationSummary().academicDetails.currentSemesterGPA}}/10</span>
+                  </div>
+                  <div class="review-item full-width" *ngIf="getApplicationSummary().academicDetails.extracurricularActivities">
+                    <label>Extracurricular Activities:</label>
+                    <span>{{getApplicationSummary().academicDetails.extracurricularActivities}}</span>
+                  </div>
+                  <div class="review-item full-width" *ngIf="getApplicationSummary().academicDetails.achievements">
+                    <label>Achievements:</label>
+                    <span>{{getApplicationSummary().academicDetails.achievements}}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Financial Details Review -->
+              <div class="review-section">
+                <h4>Financial Information</h4>
+                <div class="review-grid">
+                  <div class="review-item">
+                    <label>Family Income:</label>
+                    <span>{{formatCurrency(getApplicationSummary().financialDetails.familyIncome)}}</span>
+                  </div>
+                  <div class="review-item">
+                    <label>Dependents:</label>
+                    <span>{{getApplicationSummary().financialDetails.numberOfDependents}}</span>
+                  </div>
+                  <div class="review-item">
+                    <label>Father's Occupation:</label>
+                    <span>{{getApplicationSummary().financialDetails.fatherOccupation}}</span>
+                  </div>
+                  <div class="review-item">
+                    <label>Mother's Occupation:</label>
+                    <span>{{getApplicationSummary().financialDetails.motherOccupation}}</span>
+                  </div>
+                  <div class="review-item">
+                    <label>Bank:</label>
+                    <span>{{getApplicationSummary().financialDetails.bankDetails.bankName}}</span>
+                  </div>
+                  <div class="review-item">
+                    <label>Account Number:</label>
+                    <span>***{{getApplicationSummary().financialDetails.bankDetails.accountNumber?.slice(-4)}}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Documents Review -->
+              <div class="review-section">
+                <h4>Documents</h4>
+                <div class="documents-summary">
+                  <p>{{getApplicationSummary().documentsCount}} documents uploaded</p>
+                  <div class="document-list">
+                    <div class="document-item" *ngFor="let docType of ['incomeProof', 'academicTranscripts', 'identityProof', 'bankPassbook']">
+                      <mat-icon color="primary" *ngIf="documents[docType].uploaded">check_circle</mat-icon>
+                      <mat-icon color="warn" *ngIf="!documents[docType].uploaded">cancel</mat-icon>
+                      <span>{{getDocumentLabel(docType)}}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Terms and Conditions -->
+            <div class="terms-section">
+              <mat-checkbox [(ngModel)]="termsAccepted">
+                I declare that all information provided is true and accurate. I understand that any false information may result in rejection of my application.
+              </mat-checkbox>
+            </div>
+
+            <div class="step-actions">
+              <button mat-button (click)="previousStep()">
+                <mat-icon>navigate_before</mat-icon>
+                Previous
+              </button>
+              <button mat-raised-button color="primary" 
+                      [disabled]="!isApplicationComplete() || !termsAccepted || isLoading"
+                      (click)="submitApplication()">
+                <mat-spinner diameter="20" *ngIf="isLoading"></mat-spinner>
+                <mat-icon *ngIf="!isLoading">send</mat-icon>
+                {{isLoading ? 'Submitting...' : 'Submit Application'}}
+              </button>
+            </div>
+          </div>
+        </mat-step>
+      </mat-stepper>
+    </mat-card>
+  </div>
+</div>

@@ -1,0 +1,491 @@
+<div class="students-management-container">
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="header-content">
+      <h1>
+        <mat-icon>school</mat-icon>
+        Students Management
+      </h1>
+      <p>Manage student profiles, academic records, and applications</p>
+    </div>
+    <div class="header-actions">
+      <button mat-raised-button color="primary" (click)="exportStudents()">
+        <mat-icon>download</mat-icon>
+        Export
+      </button>
+      <button mat-raised-button color="accent" (click)="sendNotification()" 
+              [disabled]="selection.selected.length === 0">
+        <mat-icon>notifications</mat-icon>
+        Notify ({{selection.selected.length}})
+      </button>
+      <button mat-icon-button [matMenuTriggerFor]="bulkMenu" 
+              [disabled]="selection.selected.length === 0"
+              matTooltip="Bulk actions">
+        <mat-icon>more_vert</mat-icon>
+      </button>
+      <mat-menu #bulkMenu="matMenu">
+        <button mat-menu-item (click)="bulkAction('activate')">
+          <mat-icon>check_circle</mat-icon>
+          <span>Activate Selected</span>
+        </button>
+        <button mat-menu-item (click)="bulkAction('deactivate')">
+          <mat-icon>cancel</mat-icon>
+          <span>Deactivate Selected</span>
+        </button>
+        <mat-divider></mat-divider>
+        <button mat-menu-item (click)="bulkAction('export')">
+          <mat-icon>download</mat-icon>
+          <span>Export Selected</span>
+        </button>
+      </mat-menu>
+    </div>
+  </div>
+
+  <!-- Statistics Cards -->
+  <div class="stats-section">
+    <div class="stats-grid">
+      <mat-card class="stat-card total">
+        <mat-card-content>
+          <div class="stat-icon">
+            <mat-icon>school</mat-icon>
+          </div>
+          <div class="stat-info">
+            <h3>{{stats.total}}</h3>
+            <p>Total Students</p>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="stat-card active">
+        <mat-card-content>
+          <div class="stat-icon">
+            <mat-icon>person</mat-icon>
+          </div>
+          <div class="stat-info">
+            <h3>{{stats.active}}</h3>
+            <p>Active Students</p>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="stat-card performance">
+        <mat-card-content>
+          <div class="stat-icon">
+            <mat-icon>star</mat-icon>
+          </div>
+          <div class="stat-info">
+            <h3>{{stats.highPerformers}}</h3>
+            <p>High Performers</p>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="stat-card gpa">
+        <mat-card-content>
+          <div class="stat-icon">
+            <mat-icon>trending_up</mat-icon>
+          </div>
+          <div class="stat-info">
+            <h3>{{stats.averageGpa}}</h3>
+            <p>Average GPA</p>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="stat-card applications">
+        <mat-card-content>
+          <div class="stat-icon">
+            <mat-icon>assignment</mat-icon>
+          </div>
+          <div class="stat-info">
+            <h3>{{stats.totalApplications}}</h3>
+            <p>Total Applications</p>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="stat-card approved">
+        <mat-card-content>
+          <div class="stat-icon">
+            <mat-icon>check_circle</mat-icon>
+          </div>
+          <div class="stat-info">
+            <h3>{{stats.approvedApplications}}</h3>
+            <p>Approved Apps</p>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+  </div>
+
+  <!-- Filters Section -->
+  <mat-card class="filters-card">
+    <mat-card-header>
+      <mat-card-title>Filters</mat-card-title>
+      <div class="filter-actions">
+        <button mat-button (click)="clearFilters()">
+          <mat-icon>clear</mat-icon>
+          Clear Filters
+        </button>
+      </div>
+    </mat-card-header>
+    <mat-card-content>
+      <form [formGroup]="filterForm" class="filters-form">
+        <div class="filter-row">
+          <mat-form-field appearance="outline" class="filter-field">
+            <mat-label>Search</mat-label>
+            <input matInput formControlName="search" 
+                   placeholder="Search by name, email, ID, institution...">
+            <mat-icon matSuffix>search</mat-icon>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="filter-field">
+            <mat-label>Institution</mat-label>
+            <mat-select formControlName="institution">
+              <mat-option *ngFor="let inst of institutionFilters" [value]="inst.value">
+                {{inst.label}}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="filter-field">
+            <mat-label>Course</mat-label>
+            <mat-select formControlName="course">
+              <mat-option *ngFor="let course of courseFilters" [value]="course.value">
+                {{course.label}}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="filter-field">
+            <mat-label>Year</mat-label>
+            <mat-select formControlName="year">
+              <mat-option *ngFor="let year of yearFilters" [value]="year.value">
+                {{year.label}}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+
+        <div class="filter-row">
+          <mat-form-field appearance="outline" class="filter-field">
+            <mat-label>GPA Range</mat-label>
+            <mat-select formControlName="gpaRange">
+              <mat-option *ngFor="let range of gpaRangeFilters" [value]="range.value">
+                {{range.label}}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="filter-field">
+            <mat-label>Family Income</mat-label>
+            <mat-select formControlName="incomeRange">
+              <mat-option *ngFor="let range of incomeRangeFilters" [value]="range.value">
+                {{range.label}}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="filter-field">
+            <mat-label>Status</mat-label>
+            <mat-select formControlName="status">
+              <mat-option *ngFor="let status of statusFilters" [value]="status.value">
+                {{status.label}}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- View Toggle and Content -->
+  <mat-card class="content-card">
+    <mat-card-header>
+      <mat-card-title>
+        Students ({{filteredStudents.length}})
+      </mat-card-title>
+      <div class="view-toggle">
+        <mat-button-toggle-group [value]="selectedView" (change)="selectedView = $event.value">
+          <mat-button-toggle value="table">
+            <mat-icon>view_list</mat-icon>
+            Table
+          </mat-button-toggle>
+          <mat-button-toggle value="grid">
+            <mat-icon>view_module</mat-icon>
+            Grid
+          </mat-button-toggle>
+        </mat-button-toggle-group>
+      </div>
+    </mat-card-header>
+    <mat-card-content>
+      <!-- Loading Spinner -->
+      <div *ngIf="isLoading" class="loading-container">
+        <mat-spinner diameter="50"></mat-spinner>
+        <p>Loading students...</p>
+      </div>
+
+      <!-- Table View -->
+      <div *ngIf="!isLoading && selectedView === 'table'" class="table-container">
+        <table mat-table [dataSource]="dataSource" matSort class="students-table">
+          <!-- Selection Column -->
+          <ng-container matColumnDef="select">
+            <th mat-header-cell *matHeaderCellDef>
+              <mat-checkbox (change)="$event ? masterToggle() : null"
+                          [checked]="selection.hasValue() && isAllSelected()"
+                          [indeterminate]="selection.hasValue() && !isAllSelected()">
+              </mat-checkbox>
+            </th>
+            <td mat-cell *matCellDef="let student">
+              <mat-checkbox (click)="$event.stopPropagation()"
+                          (change)="$event ? selection.toggle(student) : null"
+                          [checked]="selection.isSelected(student)">
+              </mat-checkbox>
+            </td>
+          </ng-container>
+
+          <!-- Student Column -->
+          <ng-container matColumnDef="student">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Student</th>
+            <td mat-cell *matCellDef="let student">
+              <div class="student-info">
+                <div class="student-avatar">
+                  {{student.name.charAt(0).toUpperCase()}}
+                </div>
+                <div class="student-details">
+                  <strong>{{student.name}}</strong>
+                  <small>{{student.studentId}}</small>
+                  <small>{{student.institution}}</small>
+                </div>
+              </div>
+            </td>
+          </ng-container>
+
+          <!-- Contact Column -->
+          <ng-container matColumnDef="contact">
+            <th mat-header-cell *matHeaderCellDef>Contact</th>
+            <td mat-cell *matCellDef="let student">
+              <div class="contact-info">
+                <small>{{student.email}}</small>
+                <small>{{student.phone}}</small>
+              </div>
+            </td>
+          </ng-container>
+
+          <!-- Academic Column -->
+          <ng-container matColumnDef="academic">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Academic</th>
+            <td mat-cell *matCellDef="let student">
+              <div class="academic-info">
+                <div class="course-year">
+                  <strong>{{student.course}}</strong>
+                  <small>Year {{student.year}}</small>
+                </div>
+              </div>
+            </td>
+          </ng-container>
+
+          <!-- Performance Column -->
+          <ng-container matColumnDef="performance">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Performance</th>
+            <td mat-cell *matCellDef="let student">
+              <div class="performance-badge" [ngClass]="getPerformanceClass(student.gpa)">
+                <strong>{{student.gpa}}</strong>
+                <small>{{getPerformanceLabel(student.gpa)}}</small>
+              </div>
+            </td>
+          </ng-container>
+
+          <!-- Financial Column -->
+          <ng-container matColumnDef="financial">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Financial</th>
+            <td mat-cell *matCellDef="let student">
+              <div class="financial-info">
+                <div class="income-badge" [ngClass]="getIncomeLevelClass(student.familyIncome)">
+                  {{formatCurrency(student.familyIncome)}}
+                </div>
+                <small>{{getIncomeLevel(student.familyIncome)}}</small>
+              </div>
+            </td>
+          </ng-container>
+
+          <!-- Applications Column -->
+          <ng-container matColumnDef="applications">
+            <th mat-header-cell *matHeaderCellDef>Applications</th>
+            <td mat-cell *matCellDef="let student">
+              <div class="applications-info">
+                <div class="app-stats">
+                  <span class="total">{{student.applicationCount || 0}}</span>
+                  <span class="separator">/</span>
+                  <span class="approved">{{student.approvedCount || 0}}</span>
+                </div>
+                <small>Total / Approved</small>
+                <small *ngIf="student.totalScholarshipAmount">
+                  {{formatCurrency(student.totalScholarshipAmount)}}
+                </small>
+              </div>
+            </td>
+          </ng-container>
+
+          <!-- Status Column -->
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Status</th>
+            <td mat-cell *matCellDef="let student">
+              <div class="status-badge" [ngClass]="getStatusClass(student.isActive)">
+                <mat-icon>{{getStatusIcon(student.isActive)}}</mat-icon>
+                <span>{{student.isActive ? 'Active' : 'Inactive'}}</span>
+              </div>
+            </td>
+          </ng-container>
+
+          <!-- Last Activity Column -->
+          <ng-container matColumnDef="lastActivity">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Last Activity</th>
+            <td mat-cell *matCellDef="let student">
+              <div class="activity-info">
+                <small *ngIf="student.lastLogin">{{getTimeSince(student.lastLogin)}}</small>
+                <small *ngIf="!student.lastLogin">Never</small>
+              </div>
+            </td>
+          </ng-container>
+
+          <!-- Actions Column -->
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef>Actions</th>
+            <td mat-cell *matCellDef="let student">
+              <div class="action-buttons">
+                <button mat-icon-button [matMenuTriggerFor]="actionMenu" 
+                        matTooltip="More actions">
+                  <mat-icon>more_vert</mat-icon>
+                </button>
+                <mat-menu #actionMenu="matMenu">
+                  <button mat-menu-item (click)="viewStudent(student)">
+                    <mat-icon>visibility</mat-icon>
+                    <span>View Profile</span>
+                  </button>
+                  <button mat-menu-item (click)="editStudent(student)">
+                    <mat-icon>edit</mat-icon>
+                    <span>Edit Student</span>
+                  </button>
+                  <mat-divider></mat-divider>
+                  <button mat-menu-item (click)="toggleStudentStatus(student)">
+                    <mat-icon>{{student.isActive ? 'block' : 'check_circle'}}</mat-icon>
+                    <span>{{student.isActive ? 'Deactivate' : 'Activate'}}</span>
+                  </button>
+                </mat-menu>
+              </div>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let student; columns: displayedColumns;"
+              (click)="viewStudent(student)"
+              class="student-row"></tr>
+        </table>
+
+        <!-- Paginator -->
+        <mat-paginator *ngIf="filteredStudents.length > 0"
+                       [pageSizeOptions]="[10, 25, 50, 100]"
+                       showFirstLastButtons>
+        </mat-paginator>
+      </div>
+
+      <!-- Grid View -->
+      <div *ngIf="!isLoading && selectedView === 'grid'" class="grid-container">
+        <div class="students-grid">
+          <mat-card *ngFor="let student of filteredStudents" class="student-card">
+            <mat-card-header>
+              <div class="student-avatar-large">
+                {{student.name.charAt(0).toUpperCase()}}
+              </div>
+              <div class="student-header-info">
+                <mat-card-title>{{student.name}}</mat-card-title>
+                <mat-card-subtitle>{{student.studentId}}</mat-card-subtitle>
+              </div>
+              <div class="card-actions">
+                <mat-checkbox (change)="$event ? selection.toggle(student) : null"
+                            [checked]="selection.isSelected(student)">
+                </mat-checkbox>
+                <button mat-icon-button [matMenuTriggerFor]="cardMenu">
+                  <mat-icon>more_vert</mat-icon>
+                </button>
+                <mat-menu #cardMenu="matMenu">
+                  <button mat-menu-item (click)="viewStudent(student)">
+                    <mat-icon>visibility</mat-icon>
+                    <span>View Profile</span>
+                  </button>
+                  <button mat-menu-item (click)="editStudent(student)">
+                    <mat-icon>edit</mat-icon>
+                    <span>Edit</span>
+                  </button>
+                </mat-menu>
+              </div>
+            </mat-card-header>
+            <mat-card-content>
+              <div class="student-card-details">
+                <div class="detail-row">
+                  <mat-icon>school</mat-icon>
+                  <span>{{student.institution}}</span>
+                </div>
+                <div class="detail-row">
+                  <mat-icon>book</mat-icon>
+                  <span>{{student.course}} - Year {{student.year}}</span>
+                </div>
+                <div class="detail-row">
+                  <mat-icon>email</mat-icon>
+                  <span>{{student.email}}</span>
+                </div>
+                <div class="detail-row">
+                  <mat-icon>phone</mat-icon>
+                  <span>{{student.phone}}</span>
+                </div>
+                <div class="detail-row">
+                  <mat-icon>account_balance_wallet</mat-icon>
+                  <span>{{formatCurrency(student.familyIncome)}}</span>
+                </div>
+              </div>
+              
+              <div class="student-card-stats">
+                <div class="stat-item">
+                  <div class="performance-badge small" [ngClass]="getPerformanceClass(student.gpa)">
+                    {{student.gpa}}
+                  </div>
+                  <small>GPA</small>
+                </div>
+                <div class="stat-item">
+                  <div class="apps-count">
+                    {{student.applicationCount || 0}}
+                  </div>
+                  <small>Applications</small>
+                </div>
+                <div class="stat-item">
+                  <div class="status-badge small" [ngClass]="getStatusClass(student.isActive)">
+                    <mat-icon>{{getStatusIcon(student.isActive)}}</mat-icon>
+                  </div>
+                  <small>Status</small>
+                </div>
+              </div>
+            </mat-card-content>
+            <mat-card-actions>
+              <button mat-button (click)="viewStudent(student)">
+                <mat-icon>visibility</mat-icon>
+                View Profile
+              </button>
+              <button mat-button (click)="editStudent(student)">
+                <mat-icon>edit</mat-icon>
+                Edit
+              </button>
+            </mat-card-actions>
+          </mat-card>
+        </div>
+      </div>
+
+      <!-- Empty State -->
+      <div *ngIf="!isLoading && filteredStudents.length === 0" class="empty-state">
+        <mat-icon>school_off</mat-icon>
+        <h3>No students found</h3>
+        <p>Try adjusting your filters or check back later for new student registrations.</p>
+      </div>
+    </mat-card-content>
+  </mat-card>
+</div> 

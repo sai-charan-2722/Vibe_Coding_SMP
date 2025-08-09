@@ -1,0 +1,444 @@
+<div class="reports-container">
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="header-content">
+      <h1>
+        <mat-icon>analytics</mat-icon>
+        Reports & Analytics
+      </h1>
+      <p>Comprehensive reporting and data analysis</p>
+    </div>
+    <div class="header-actions">
+      <button mat-raised-button color="primary" [matMenuTriggerFor]="exportMenu">
+        <mat-icon>download</mat-icon>
+        Export
+      </button>
+      <mat-menu #exportMenu="matMenu">
+        <button mat-menu-item (click)="exportReport('pdf')">
+          <mat-icon>picture_as_pdf</mat-icon>
+          <span>Export as PDF</span>
+        </button>
+        <button mat-menu-item (click)="exportReport('excel')">
+          <mat-icon>table_chart</mat-icon>
+          <span>Export as Excel</span>
+        </button>
+        <button mat-menu-item (click)="exportReport('csv')">
+          <mat-icon>text_snippet</mat-icon>
+          <span>Export as CSV</span>
+        </button>
+      </mat-menu>
+      <button mat-raised-button color="accent" (click)="printReport()">
+        <mat-icon>print</mat-icon>
+        Print
+      </button>
+      <button mat-stroked-button (click)="scheduleReport()">
+        <mat-icon>schedule</mat-icon>
+        Schedule
+      </button>
+    </div>
+  </div>
+
+  <!-- Filters Section -->
+  <mat-card class="filters-card">
+    <mat-card-header>
+      <mat-card-title>Report Filters</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <form [formGroup]="filterForm" class="filters-form">
+        <div class="filter-row">
+          <mat-form-field appearance="outline" class="filter-field">
+            <mat-label>Report Type</mat-label>
+            <mat-select formControlName="reportType" (selectionChange)="selectReport($event.value)">
+              <mat-option *ngFor="let type of reportTypes" [value]="type.value">
+                {{type.label}}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="filter-field">
+            <mat-label>Date Range</mat-label>
+            <mat-select formControlName="dateRange">
+              <mat-option *ngFor="let range of dateRanges" [value]="range.value">
+                {{range.label}}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="filter-field">
+            <mat-label>Scholarship Type</mat-label>
+            <mat-select formControlName="scholarshipType">
+              <mat-option *ngFor="let type of scholarshipTypes" [value]="type.value">
+                {{type.label}}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="filter-field">
+            <mat-label>Institution</mat-label>
+            <mat-select formControlName="institution">
+              <mat-option *ngFor="let inst of institutions" [value]="inst.value">
+                {{inst.label}}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+
+        <!-- Custom Date Range -->
+        <div class="filter-row" *ngIf="isCustomDateRange()">
+          <mat-form-field appearance="outline" class="filter-field">
+            <mat-label>Start Date</mat-label>
+            <input matInput [matDatepicker]="startPicker" formControlName="customStartDate">
+            <mat-datepicker-toggle matSuffix [for]="startPicker"></mat-datepicker-toggle>
+            <mat-datepicker #startPicker></mat-datepicker>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="filter-field">
+            <mat-label>End Date</mat-label>
+            <input matInput [matDatepicker]="endPicker" formControlName="customEndDate">
+            <mat-datepicker-toggle matSuffix [for]="endPicker"></mat-datepicker-toggle>
+            <mat-datepicker #endPicker></mat-datepicker>
+          </mat-form-field>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- Loading Spinner -->
+  <div *ngIf="isLoading" class="loading-container">
+    <mat-spinner diameter="50"></mat-spinner>
+    <p>Generating report...</p>
+  </div>
+
+  <!-- Report Content -->
+  <div *ngIf="!isLoading" class="report-content">
+    <!-- Overview Report -->
+    <div *ngIf="selectedReport === 'overview'">
+      <!-- Key Metrics -->
+      <div class="metrics-section">
+        <h2>Key Metrics</h2>
+        <div class="metrics-grid">
+          <mat-card class="metric-card applications">
+            <mat-card-content>
+              <div class="metric-icon">
+                <mat-icon>assignment</mat-icon>
+              </div>
+              <div class="metric-info">
+                <h3>{{formatNumber(reportData.overview.totalApplications)}}</h3>
+                <p>Total Applications</p>
+              </div>
+            </mat-card-content>
+          </mat-card>
+
+          <mat-card class="metric-card approved">
+            <mat-card-content>
+              <div class="metric-icon">
+                <mat-icon>check_circle</mat-icon>
+              </div>
+              <div class="metric-info">
+                <h3>{{formatNumber(reportData.overview.totalApproved)}}</h3>
+                <p>Approved</p>
+              </div>
+            </mat-card-content>
+          </mat-card>
+
+          <mat-card class="metric-card amount">
+            <mat-card-content>
+              <div class="metric-icon">
+                <mat-icon>account_balance</mat-icon>
+              </div>
+              <div class="metric-info">
+                <h3>{{formatCurrency(reportData.overview.totalAmount)}}</h3>
+                <p>Total Amount</p>
+              </div>
+            </mat-card-content>
+          </mat-card>
+
+          <mat-card class="metric-card rate">
+            <mat-card-content>
+              <div class="metric-icon">
+                <mat-icon>trending_up</mat-icon>
+              </div>
+              <div class="metric-info">
+                <h3>{{formatPercentage(reportData.overview.approvalRate)}}</h3>
+                <p>Approval Rate</p>
+              </div>
+            </mat-card-content>
+          </mat-card>
+        </div>
+      </div>
+
+      <!-- Charts Section -->
+      <div class="charts-section">
+        <div class="charts-grid">
+          <!-- Monthly Trends -->
+          <mat-card class="chart-card">
+            <mat-card-header>
+              <mat-card-title>Monthly Trends</mat-card-title>
+            </mat-card-header>
+            <mat-card-content>
+              <div class="chart-placeholder">
+                <mat-icon>bar_chart</mat-icon>
+                <p>Monthly applications and approvals chart would be here</p>
+                <div class="trend-data">
+                  <div *ngFor="let month of reportData.byMonth" class="trend-item">
+                    <span class="month">{{month.month}}</span>
+                    <span class="applications">{{month.applications}} apps</span>
+                    <span class="approved">{{month.approved}} approved</span>
+                  </div>
+                </div>
+              </div>
+            </mat-card-content>
+          </mat-card>
+
+          <!-- Scholarship Types -->
+          <mat-card class="chart-card">
+            <mat-card-header>
+              <mat-card-title>Scholarship Types Distribution</mat-card-title>
+            </mat-card-header>
+            <mat-card-content>
+              <div class="chart-placeholder">
+                <mat-icon>pie_chart</mat-icon>
+                <p>Scholarship types pie chart would be here</p>
+                <div class="type-legend">
+                  <div *ngFor="let type of reportData.byType" class="legend-item">
+                    <div class="legend-color" [style.background-color]="getTypeColor(type.type)"></div>
+                    <span>{{type.type}}: {{type.count}} ({{formatPercentage(type.percentage)}})</span>
+                  </div>
+                </div>
+              </div>
+            </mat-card-content>
+          </mat-card>
+        </div>
+      </div>
+
+      <!-- Status Breakdown -->
+      <mat-card class="status-breakdown">
+        <mat-card-header>
+          <mat-card-title>Application Status Breakdown</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <div class="status-grid">
+            <div *ngFor="let status of reportData.byStatus" class="status-item">
+              <div class="status-bar">
+                <div class="status-fill" 
+                     [style.width.%]="status.percentage"
+                     [style.background-color]="getStatusColor(status.status)">
+                </div>
+              </div>
+              <div class="status-info">
+                <strong>{{status.status}}</strong>
+                <span>{{status.count}} ({{formatPercentage(status.percentage)}})</span>
+              </div>
+            </div>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+
+    <!-- Financial Report -->
+    <div *ngIf="selectedReport === 'financial'">
+      <div class="financial-section">
+        <h2>Financial Summary</h2>
+        <div class="financial-grid">
+          <mat-card class="financial-card requested">
+            <mat-card-content>
+              <h3>{{formatCurrency(reportData.financialSummary.totalRequested)}}</h3>
+              <p>Total Requested</p>
+            </mat-card-content>
+          </mat-card>
+
+          <mat-card class="financial-card approved">
+            <mat-card-content>
+              <h3>{{formatCurrency(reportData.financialSummary.totalApproved)}}</h3>
+              <p>Total Approved</p>
+            </mat-card-content>
+          </mat-card>
+
+          <mat-card class="financial-card disbursed">
+            <mat-card-content>
+              <h3>{{formatCurrency(reportData.financialSummary.totalDisbursed)}}</h3>
+              <p>Total Disbursed</p>
+            </mat-card-content>
+          </mat-card>
+
+          <mat-card class="financial-card utilization">
+            <mat-card-content>
+              <h3>{{formatPercentage(reportData.financialSummary.budgetUtilization)}}</h3>
+              <p>Budget Utilization</p>
+            </mat-card-content>
+          </mat-card>
+        </div>
+
+        <!-- Financial Breakdown by Type -->
+        <mat-card class="financial-breakdown">
+          <mat-card-header>
+            <mat-card-title>Financial Breakdown by Scholarship Type</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            <div class="breakdown-table">
+              <div class="table-header">
+                <span>Type</span>
+                <span>Count</span>
+                <span>Total Amount</span>
+                <span>Avg Amount</span>
+              </div>
+              <div *ngFor="let type of reportData.byType" class="table-row">
+                <span class="type-name">{{type.type}}</span>
+                <span>{{type.count}}</span>
+                <span>{{formatCurrency(type.amount)}}</span>
+                <span>{{formatCurrency(type.avgAmount)}}</span>
+              </div>
+            </div>
+          </mat-card-content>
+        </mat-card>
+      </div>
+    </div>
+
+    <!-- Institutional Report -->
+    <div *ngIf="selectedReport === 'institutional'">
+      <div class="institutional-section">
+        <h2>Institutional Performance</h2>
+        <mat-card class="institutional-table">
+          <mat-card-header>
+            <mat-card-title>Institution-wise Statistics</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            <div class="institution-grid">
+              <div *ngFor="let inst of reportData.byInstitution" class="institution-card">
+                <h4>{{inst.institution}}</h4>
+                <div class="institution-stats">
+                  <div class="stat-row">
+                    <span>Applications:</span>
+                    <strong>{{inst.applications}}</strong>
+                  </div>
+                  <div class="stat-row">
+                    <span>Approved:</span>
+                    <strong>{{inst.approved}}</strong>
+                  </div>
+                  <div class="stat-row">
+                    <span>Success Rate:</span>
+                    <strong class="{{getPerformanceClass(inst.successRate, 'approval-rate')}}">
+                      {{formatPercentage(inst.successRate)}}
+                    </strong>
+                  </div>
+                  <div class="stat-row">
+                    <span>Total Students:</span>
+                    <strong>{{inst.students}}</strong>
+                  </div>
+                  <div class="stat-row">
+                    <span>Total Amount:</span>
+                    <strong>{{formatCurrency(inst.totalAmount)}}</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </mat-card-content>
+        </mat-card>
+      </div>
+    </div>
+
+    <!-- Performance Report -->
+    <div *ngIf="selectedReport === 'performance'">
+      <div class="performance-section">
+        <h2>Top Performing Students</h2>
+        <mat-card class="performers-table">
+          <mat-card-header>
+            <mat-card-title>High Achievers</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            <div class="performers-grid">
+              <div *ngFor="let student of reportData.topPerformers; index as i" class="performer-card">
+                <div class="rank">{{i + 1}}</div>
+                <div class="performer-info">
+                  <h4>{{student.name}}</h4>
+                  <p>{{student.studentId}} - {{student.institution}}</p>
+                  <div class="performance-metrics">
+                    <div class="metric">
+                      <span>GPA:</span>
+                      <strong class="{{getPerformanceClass(student.gpa, 'gpa')}}">{{student.gpa}}</strong>
+                    </div>
+                    <div class="metric">
+                      <span>Applications:</span>
+                      <strong>{{student.applications}}</strong>
+                    </div>
+                    <div class="metric">
+                      <span>Approved:</span>
+                      <strong>{{student.approved}}</strong>
+                    </div>
+                    <div class="metric">
+                      <span>Total Amount:</span>
+                      <strong>{{formatCurrency(student.totalAmount)}}</strong>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </mat-card-content>
+        </mat-card>
+      </div>
+    </div>
+
+    <!-- Trends Report -->
+    <div *ngIf="selectedReport === 'trends'">
+      <div class="trends-section">
+        <h2>Trend Analysis</h2>
+        <mat-card class="trends-chart">
+          <mat-card-header>
+            <mat-card-title>Quarterly Trends</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            <div class="trends-grid">
+              <div *ngFor="let trend of reportData.trends; index as i" class="trend-card">
+                <h4>{{trend.period}}</h4>
+                <div class="trend-metrics">
+                  <div class="trend-metric">
+                    <span>Applications</span>
+                    <div class="trend-value">
+                      <strong>{{trend.applications}}</strong>
+                      <mat-icon class="{{getTrendClass(trend.applications, i > 0 ? reportData.trends[i-1].applications : trend.applications)}}">
+                        {{getTrendDirection(trend.applications, i > 0 ? reportData.trends[i-1].applications : trend.applications)}}
+                      </mat-icon>
+                    </div>
+                  </div>
+                  <div class="trend-metric">
+                    <span>Approvals</span>
+                    <div class="trend-value">
+                      <strong>{{trend.approvals}}</strong>
+                      <mat-icon class="{{getTrendClass(trend.approvals, i > 0 ? reportData.trends[i-1].approvals : trend.approvals)}}">
+                        {{getTrendDirection(trend.approvals, i > 0 ? reportData.trends[i-1].approvals : trend.approvals)}}
+                      </mat-icon>
+                    </div>
+                  </div>
+                  <div class="trend-metric">
+                    <span>Avg GPA</span>
+                    <div class="trend-value">
+                      <strong>{{trend.avgGpa}}</strong>
+                      <mat-icon class="{{getTrendClass(trend.avgGpa, i > 0 ? reportData.trends[i-1].avgGpa : trend.avgGpa)}}">
+                        {{getTrendDirection(trend.avgGpa, i > 0 ? reportData.trends[i-1].avgGpa : trend.avgGpa)}}
+                      </mat-icon>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </mat-card-content>
+        </mat-card>
+      </div>
+    </div>
+
+    <!-- Demographic Report Placeholder -->
+    <div *ngIf="selectedReport === 'demographic'">
+      <div class="demographic-section">
+        <h2>Demographic Analysis</h2>
+        <mat-card class="coming-soon">
+          <mat-card-content>
+            <mat-icon>demographics</mat-icon>
+            <h3>Demographic Report</h3>
+            <p>This report will include age distribution, gender analysis, geographic distribution, and other demographic insights.</p>
+            <p><em>Coming Soon</em></p>
+          </mat-card-content>
+        </mat-card>
+      </div>
+    </div>
+  </div>
+</div> 

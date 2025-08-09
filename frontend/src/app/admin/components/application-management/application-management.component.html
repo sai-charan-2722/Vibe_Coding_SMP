@@ -1,0 +1,368 @@
+<div class="application-management-container">
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="header-content">
+      <h1>
+        <mat-icon>assignment</mat-icon>
+        Application Management
+      </h1>
+      <p>Review and manage scholarship applications</p>
+    </div>
+    <div class="header-actions">
+      <button mat-raised-button color="primary" (click)="exportApplications()">
+        <mat-icon>download</mat-icon>
+        Export
+      </button>
+      <button mat-raised-button color="accent" (click)="bulkUpdateStatus()" 
+              [disabled]="selection.selected.length === 0">
+        <mat-icon>edit</mat-icon>
+        Bulk Update ({{selection.selected.length}})
+      </button>
+    </div>
+  </div>
+
+  <!-- Statistics Cards -->
+  <div class="stats-section">
+    <div class="stats-grid">
+      <mat-card class="stat-card total">
+        <mat-card-content>
+          <div class="stat-icon">
+            <mat-icon>assignment</mat-icon>
+          </div>
+          <div class="stat-info">
+            <h3>{{stats.total}}</h3>
+            <p>Total Applications</p>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="stat-card pending">
+        <mat-card-content>
+          <div class="stat-icon">
+            <mat-icon>schedule</mat-icon>
+          </div>
+          <div class="stat-info">
+            <h3>{{stats.pending}}</h3>
+            <p>Pending Review</p>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="stat-card under-review">
+        <mat-card-content>
+          <div class="stat-icon">
+            <mat-icon>visibility</mat-icon>
+          </div>
+          <div class="stat-info">
+            <h3>{{stats.underReview}}</h3>
+            <p>Under Review</p>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="stat-card approved">
+        <mat-card-content>
+          <div class="stat-icon">
+            <mat-icon>check_circle</mat-icon>
+          </div>
+          <div class="stat-info">
+            <h3>{{stats.approved}}</h3>
+            <p>Approved</p>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="stat-card rejected">
+        <mat-card-content>
+          <div class="stat-icon">
+            <mat-icon>cancel</mat-icon>
+          </div>
+          <div class="stat-info">
+            <h3>{{stats.rejected}}</h3>
+            <p>Rejected</p>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="stat-card amount">
+        <mat-card-content>
+          <div class="stat-icon">
+            <mat-icon>account_balance</mat-icon>
+          </div>
+          <div class="stat-info">
+            <h3>{{formatCurrency(stats.totalAmount)}}</h3>
+            <p>Total Requested</p>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+  </div>
+
+  <!-- Filters Section -->
+  <mat-card class="filters-card">
+    <mat-card-header>
+      <mat-card-title>Filters</mat-card-title>
+      <div class="filter-actions">
+        <button mat-button (click)="clearFilters()">
+          <mat-icon>clear</mat-icon>
+          Clear Filters
+        </button>
+      </div>
+    </mat-card-header>
+    <mat-card-content>
+      <form [formGroup]="filterForm" class="filters-form">
+        <div class="filter-row">
+          <mat-form-field appearance="outline" class="filter-field">
+            <mat-label>Search</mat-label>
+            <input matInput formControlName="search" 
+                   placeholder="Search by ID, name, email, institution...">
+            <mat-icon matSuffix>search</mat-icon>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="filter-field">
+            <mat-label>Status</mat-label>
+            <mat-select formControlName="status">
+              <mat-option *ngFor="let status of statusFilters" [value]="status.value">
+                {{status.label}}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="filter-field">
+            <mat-label>Scholarship Type</mat-label>
+            <mat-select formControlName="scholarshipType">
+              <mat-option *ngFor="let type of scholarshipTypeFilters" [value]="type.value">
+                {{type.label}}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="filter-field">
+            <mat-label>Priority</mat-label>
+            <mat-select formControlName="priority">
+              <mat-option *ngFor="let priority of priorityFilters" [value]="priority.value">
+                {{priority.label}}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+
+        <div class="filter-row">
+          <mat-form-field appearance="outline" class="filter-field">
+            <mat-label>Date Range</mat-label>
+            <mat-select formControlName="dateRange">
+              <mat-option *ngFor="let range of dateRangeFilters" [value]="range.value">
+                {{range.label}}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="filter-field">
+            <mat-label>Min Amount</mat-label>
+            <input matInput type="number" formControlName="minAmount" 
+                   placeholder="0">
+            <span matSuffix>₹</span>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="filter-field">
+            <mat-label>Max Amount</mat-label>
+            <input matInput type="number" formControlName="maxAmount" 
+                   placeholder="1000000">
+            <span matSuffix>₹</span>
+          </mat-form-field>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- Applications Table -->
+  <mat-card class="table-card">
+    <mat-card-header>
+      <mat-card-title>
+        Applications ({{filteredApplications.length}})
+      </mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <div class="table-container">
+        <!-- Loading Spinner -->
+        <div *ngIf="isLoading" class="loading-container">
+          <mat-spinner diameter="50"></mat-spinner>
+          <p>Loading applications...</p>
+        </div>
+
+        <!-- Applications Table -->
+        <table mat-table [dataSource]="dataSource" matSort class="applications-table" *ngIf="!isLoading">
+          <!-- Selection Column -->
+          <ng-container matColumnDef="select">
+            <th mat-header-cell *matHeaderCellDef>
+              <mat-checkbox (change)="$event ? masterToggle() : null"
+                          [checked]="selection.hasValue() && isAllSelected()"
+                          [indeterminate]="selection.hasValue() && !isAllSelected()">
+              </mat-checkbox>
+            </th>
+            <td mat-cell *matCellDef="let application">
+              <mat-checkbox (click)="$event.stopPropagation()"
+                          (change)="$event ? selection.toggle(application) : null"
+                          [checked]="selection.isSelected(application)">
+              </mat-checkbox>
+            </td>
+          </ng-container>
+
+          <!-- Application ID Column -->
+          <ng-container matColumnDef="applicationId">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Application ID</th>
+            <td mat-cell *matCellDef="let application">
+              <div class="application-id">
+                <strong>{{application.applicationId}}</strong>
+                <small>{{formatDate(application.applicationDate)}}</small>
+              </div>
+            </td>
+          </ng-container>
+
+          <!-- Student Column -->
+          <ng-container matColumnDef="student">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Student</th>
+            <td mat-cell *matCellDef="let application">
+              <div class="student-info">
+                <div class="student-avatar">
+                  {{application.student.name.charAt(0).toUpperCase()}}
+                </div>
+                <div class="student-details">
+                  <strong>{{application.student.name}}</strong>
+                  <small>{{application.student.studentId}}</small>
+                  <small>{{application.student.institution}}</small>
+                </div>
+              </div>
+            </td>
+          </ng-container>
+
+          <!-- Scholarship Type Column -->
+          <ng-container matColumnDef="scholarshipType">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Type</th>
+            <td mat-cell *matCellDef="let application">
+              <div class="scholarship-type">
+                <mat-icon>{{getScholarshipTypeIcon(application.scholarshipType)}}</mat-icon>
+                <span>{{adminService.getScholarshipTypeDisplayName(application.scholarshipType)}}</span>
+              </div>
+            </td>
+          </ng-container>
+
+          <!-- Amount Column -->
+          <ng-container matColumnDef="amountRequested">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Amount</th>
+            <td mat-cell *matCellDef="let application">
+              <div class="amount-info">
+                <strong>{{formatCurrency(application.amountRequested)}}</strong>
+                <small *ngIf="application.approvedAmount">
+                  Approved: {{formatCurrency(application.approvedAmount)}}
+                </small>
+              </div>
+            </td>
+          </ng-container>
+
+          <!-- Status Column -->
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Status</th>
+            <td mat-cell *matCellDef="let application">
+              <div class="status-badge" [ngClass]="getStatusClass(application.status)">
+                <mat-icon>{{getStatusIcon(application.status)}}</mat-icon>
+                <span>{{adminService.getStatusDisplayName(application.status)}}</span>
+              </div>
+            </td>
+          </ng-container>
+
+          <!-- Priority Column -->
+          <ng-container matColumnDef="priority">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Priority</th>
+            <td mat-cell *matCellDef="let application">
+              <div class="priority-badge" [ngClass]="getPriorityClass(application.priority)">
+                <mat-icon>{{getPriorityIcon(application.priority)}}</mat-icon>
+                <span>{{application.priority | titlecase}}</span>
+              </div>
+            </td>
+          </ng-container>
+
+          <!-- Application Date Column -->
+          <ng-container matColumnDef="applicationDate">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Applied</th>
+            <td mat-cell *matCellDef="let application">
+              {{formatDate(application.applicationDate)}}
+            </td>
+          </ng-container>
+
+          <!-- Eligibility Score Column -->
+          <ng-container matColumnDef="eligibilityScore">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Score</th>
+            <td mat-cell *matCellDef="let application">
+              <div class="eligibility-score" [ngClass]="getEligibilityScoreClass(application.eligibilityScore || 0)">
+                {{application.eligibilityScore || 'N/A'}}
+              </div>
+            </td>
+          </ng-container>
+
+          <!-- Actions Column -->
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef>Actions</th>
+            <td mat-cell *matCellDef="let application">
+              <div class="action-buttons">
+                <button mat-icon-button [matMenuTriggerFor]="actionMenu" 
+                        matTooltip="More actions">
+                  <mat-icon>more_vert</mat-icon>
+                </button>
+                <mat-menu #actionMenu="matMenu">
+                  <button mat-menu-item (click)="viewApplication(application)">
+                    <mat-icon>visibility</mat-icon>
+                    <span>View Details</span>
+                  </button>
+                  <button mat-menu-item (click)="editApplication(application)">
+                    <mat-icon>edit</mat-icon>
+                    <span>Edit</span>
+                  </button>
+                  <mat-divider></mat-divider>
+                  <button mat-menu-item (click)="updateStatus(application, 'under-review')"
+                          [disabled]="application.status === 'under-review'">
+                    <mat-icon>visibility</mat-icon>
+                    <span>Mark Under Review</span>
+                  </button>
+                  <button mat-menu-item (click)="updateStatus(application, 'approved')"
+                          [disabled]="application.status === 'approved'">
+                    <mat-icon>check_circle</mat-icon>
+                    <span>Approve</span>
+                  </button>
+                  <button mat-menu-item (click)="updateStatus(application, 'rejected')"
+                          [disabled]="application.status === 'rejected'">
+                    <mat-icon>cancel</mat-icon>
+                    <span>Reject</span>
+                  </button>
+                  <button mat-menu-item (click)="updateStatus(application, 'on-hold')"
+                          [disabled]="application.status === 'on-hold'">
+                    <mat-icon>pause_circle_filled</mat-icon>
+                    <span>Put On Hold</span>
+                  </button>
+                </mat-menu>
+              </div>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let application; columns: displayedColumns;"
+              (click)="viewApplication(application)"
+              class="application-row"></tr>
+        </table>
+
+        <!-- Empty State -->
+        <div *ngIf="!isLoading && filteredApplications.length === 0" class="empty-state">
+          <mat-icon>assignment_late</mat-icon>
+          <h3>No applications found</h3>
+          <p>Try adjusting your filters or check back later for new applications.</p>
+        </div>
+
+        <!-- Paginator -->
+        <mat-paginator *ngIf="!isLoading && filteredApplications.length > 0"
+                       [pageSizeOptions]="[10, 25, 50, 100]"
+                       showFirstLastButtons>
+        </mat-paginator>
+      </div>
+    </mat-card-content>
+  </mat-card>
+</div> 

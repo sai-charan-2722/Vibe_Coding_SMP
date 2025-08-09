@@ -1,0 +1,22 @@
+{
+  "name": "student-scholarship-management",
+  "version": "1.0.0",
+  "description": "Student Scholarship Management System using MEAN stack",
+  "main": "index.js",
+  "scripts": {
+    "start": "node backend/server.js",
+    "dev": "concurrently \"npm run server\" \"npm run client\"",
+    "server": "nodemon backend/server.js",
+    "client": "cd frontend && ng serve",
+    "build": "cd frontend && ng build",
+    "setup": "node setup.js",
+    "install-all": "npm install && cd backend && npm install && cd ../frontend && npm install"
+  },
+  "keywords": ["scholarship", "student", "management", "MEAN"],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^7.6.0",
+    "nodemon": "^2.0.20"
+  }
+} 

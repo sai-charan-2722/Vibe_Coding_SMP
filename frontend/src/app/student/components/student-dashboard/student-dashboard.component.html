@@ -1,0 +1,227 @@
+<div class="dashboard-container">
+  <!-- Welcome Header -->
+  <div class="welcome-section">
+    <div class="welcome-content">
+      <h1 class="welcome-title">
+        {{ getWelcomeMessage() }}, {{ currentUser?.name }}!
+      </h1>
+      <p class="welcome-subtitle">
+        Welcome to your scholarship dashboard. Here you can track your applications and discover new opportunities.
+      </p>
+    </div>
+    <div class="welcome-actions">
+      <button mat-raised-button 
+              color="primary" 
+              [disabled]="!canApplyForScholarship()"
+              (click)="navigateToApply()"
+              class="action-btn">
+        <mat-icon>add</mat-icon>
+        Apply for Scholarship
+      </button>
+      <button mat-stroked-button 
+              color="primary"
+              (click)="onRefresh()"
+              class="action-btn">
+        <mat-icon>refresh</mat-icon>
+        Refresh
+      </button>
+    </div>
+  </div>
+
+  <!-- Statistics Cards -->
+  <div class="stats-section">
+    <h2 class="section-title">Application Overview</h2>
+    
+    <div *ngIf="statsLoading" class="loading-container">
+      <app-loading-spinner message="Loading statistics..."></app-loading-spinner>
+    </div>
+
+    <div *ngIf="!statsLoading && scholarshipStats" class="stats-grid">
+      <mat-card class="stat-card total-applications">
+        <mat-card-content>
+          <div class="stat-icon">
+            <mat-icon>assignment</mat-icon>
+          </div>
+          <div class="stat-info">
+            <div class="stat-number">{{ scholarshipStats.totalApplications }}</div>
+            <div class="stat-label">Total Applications</div>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="stat-card pending">
+        <mat-card-content>
+          <div class="stat-icon">
+            <mat-icon>schedule</mat-icon>
+          </div>
+          <div class="stat-info">
+            <div class="stat-number">{{ scholarshipStats.pending }}</div>
+            <div class="stat-label">Pending Review</div>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="stat-card under-review">
+        <mat-card-content>
+          <div class="stat-icon">
+            <mat-icon>rate_review</mat-icon>
+          </div>
+          <div class="stat-info">
+            <div class="stat-number">{{ scholarshipStats.underReview }}</div>
+            <div class="stat-label">Under Review</div>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="stat-card approved">
+        <mat-card-content>
+          <div class="stat-icon">
+            <mat-icon>check_circle</mat-icon>
+          </div>
+          <div class="stat-info">
+            <div class="stat-number">{{ scholarshipStats.approved }}</div>
+            <div class="stat-label">Approved</div>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="stat-card rejected">
+        <mat-card-content>
+          <div class="stat-icon">
+            <mat-icon>cancel</mat-icon>
+          </div>
+          <div class="stat-info">
+            <div class="stat-number">{{ scholarshipStats.rejected }}</div>
+            <div class="stat-label">Rejected</div>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="stat-card success-rate">
+        <mat-card-content>
+          <div class="stat-icon">
+            <mat-icon>trending_up</mat-icon>
+          </div>
+          <div class="stat-info">
+            <div class="stat-number">{{ getApprovalRate() | number:'1.0-1' }}%</div>
+            <div class="stat-label">Success Rate</div>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+  </div>
+
+  <!-- Quick Actions -->
+  <div class="actions-section">
+    <h2 class="section-title">Quick Actions</h2>
+    
+    <div class="actions-grid">
+      <mat-card class="action-card" (click)="navigateToApply()">
+        <mat-card-content>
+          <mat-icon class="action-icon">add_circle</mat-icon>
+          <h3>New Application</h3>
+          <p>Submit a new scholarship application</p>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="action-card" (click)="navigateToApplications()">
+        <mat-card-content>
+          <mat-icon class="action-icon">list</mat-icon>
+          <h3>My Applications</h3>
+          <p>View all your submitted applications</p>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="action-card" (click)="navigateToProfile()">
+        <mat-card-content>
+          <mat-icon class="action-icon">person</mat-icon>
+          <h3>Profile</h3>
+          <p>Update your personal information</p>
+        </mat-card-content>
+      </mat-card>
+    </div>
+  </div>
+
+  <!-- Recent Applications -->
+  <div class="recent-section">
+    <div class="section-header">
+      <h2 class="section-title">Recent Applications</h2>
+      <button mat-button 
+              color="primary"
+              (click)="navigateToApplications()"
+              class="view-all-btn">
+        View All
+        <mat-icon>arrow_forward</mat-icon>
+      </button>
+    </div>
+
+    <div *ngIf="loading" class="loading-container">
+      <app-loading-spinner message="Loading recent applications..."></app-loading-spinner>
+    </div>
+
+    <div *ngIf="!loading && recentApplications.length === 0" class="empty-state">
+      <mat-icon class="empty-icon">assignment</mat-icon>
+      <h3>No Applications Yet</h3>
+      <p>You haven't submitted any scholarship applications yet.</p>
+      <button mat-raised-button 
+              color="primary"
+              (click)="navigateToApply()">
+        Apply Now
+      </button>
+    </div>
+
+    <div *ngIf="!loading && recentApplications.length > 0" class="applications-list">
+      <mat-card *ngFor="let application of recentApplications" class="application-card">
+        <mat-card-content>
+          <div class="application-header">
+            <div class="application-info">
+              <h3 class="application-type">
+                {{ getScholarshipTypeDisplayName(application.scholarshipType) }}
+              </h3>
+              <p class="application-id">{{ application.applicationId }}</p>
+            </div>
+            <app-status-badge [status]="application.status || 'pending'"></app-status-badge>
+          </div>
+          
+          <div class="application-details">
+            <div class="detail-item">
+              <mat-icon>payments</mat-icon>
+              <span>{{ application.amountRequested | currencyFormat }}</span>
+            </div>
+            <div class="detail-item">
+              <mat-icon>schedule</mat-icon>
+              <span>{{ (application.applicationDate || application.createdAt) | dateFormat:'short' }}</span>
+            </div>
+          </div>
+
+          <div class="application-purpose">
+            <p>{{ application.purpose | slice:0:100 }}{{ application.purpose && application.purpose.length > 100 ? '...' : '' }}</p>
+          </div>
+
+          <div class="application-actions">
+            <button mat-button 
+                    color="primary"
+                    routerLink="/student/applications">
+              View Details
+            </button>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+  </div>
+
+  <!-- Status Alert -->
+  <div *ngIf="hasActiveApplications()" class="status-alert">
+    <mat-card class="alert-card info">
+      <mat-card-content>
+        <div class="alert-content">
+          <mat-icon>info</mat-icon>
+          <div>
+            <h4>Application in Progress</h4>
+            <p>You have pending or under-review applications. You can apply for new scholarships once your current applications are processed.</p>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+</div> 
