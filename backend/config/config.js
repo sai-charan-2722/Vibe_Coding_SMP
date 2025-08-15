@@ -11,7 +11,8 @@ const config = {
     
     JWT_SECRET: process.env.JWT_SECRET || 'scholarship_jwt_secret_2024_change_in_production',
     JWT_EXPIRE: process.env.JWT_EXPIRE || '7d',
-    UPLOAD_PATH: process.env.UPLOAD_PATH || './uploads'
+    UPLOAD_PATH: process.env.UPLOAD_PATH || './uploads',
+    CORS_ALLOWED_ORIGIN: process.env.CORS_ALLOWED_ORIGIN || 'http://localhost:4200'
   },
   production: {
     PORT: process.env.PORT || 5000,
